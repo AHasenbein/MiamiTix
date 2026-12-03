@@ -62,6 +62,17 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
+/* Site-wide background photo. A fixed layer rather than background-attachment: fixed,
+   which iOS Safari ignores. Shown at full brightness. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/backgrounds/concert-crowd.jpg") center / cover no-repeat;
+}
+
 input,
 textarea,
 select {
