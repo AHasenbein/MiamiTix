@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { env } from "../../../config/env.js";
 import { getAdminEmails, isAdmin } from "../../../shared/access-control.js";
 import { HttpError } from "../../../shared/http-error.js";
 import type { SellerStatus, User } from "../../auth/domain/auth-provider.js";
@@ -69,7 +70,8 @@ export class SellerService {
         to: admins,
         name: input.name,
         email: user.email,
-        description: input.description
+        description: input.description,
+        reviewUrl: `${env.APP_WEB_URL.replace(/\/+$/, "")}/admin/sellers`
       });
     } catch (error) {
       // The application is saved and shows in the admin queue, so a failed email isn't fatal.

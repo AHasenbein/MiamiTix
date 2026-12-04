@@ -233,6 +233,7 @@ export class VerificationEmailSender implements EmailSender {
       "About them:",
       params.description,
       "",
+      `Approve or reject it: ${params.reviewUrl}`,
       "Reply to this email to reach the applicant."
     ].join("\n");
 
@@ -253,6 +254,7 @@ export class VerificationEmailSender implements EmailSender {
 <p>Name: ${escapeHtml(params.name)}<br>Email: ${escapeHtml(params.email)}</p>
 <p>About them:</p>
 <p style="white-space:pre-wrap;">${escapeHtml(params.description)}</p>
+<p><a href="${escapeHtml(params.reviewUrl)}">Approve or reject it</a></p>
 <p>Reply to this email to reach the applicant.</p>`
       });
     } catch (error) {
