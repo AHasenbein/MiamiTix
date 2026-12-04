@@ -43,7 +43,6 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isUpdatingWishlist, setIsUpdatingWishlist] = useState(false);
   const [listings, setListings] = useState<Listing[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [isTopTrustedSeller, setIsTopTrustedSeller] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isEventOfMonth, setIsEventOfMonth] = useState(false);
   const [isUpdatingFeatured, setIsUpdatingFeatured] = useState(false);
@@ -130,8 +129,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
         ]);
         if (!cancelled) {
           setCurrentUserId(response.user.id);
-          setIsTopTrustedSeller(response.user.isTopTrustedSeller);
-          setIsAdmin(response.user.isPrimaryTrustedSeller);
+          setIsAdmin(response.user.isAdmin);
           setIsTrustedSeller(response.user.isTrustedSeller);
           setIsWishlisted(wishlistIds.includes(eventId));
         }
@@ -177,7 +175,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
     return <p className="muted-text text-sm">Event not found.</p>;
   }
 
-  const canEditEvent = Boolean(currentUserId) && (currentUserId === event.organizerId || isTopTrustedSeller);
+  const canEditEvent = Boolean(currentUserId) && (currentUserId === event.organizerId || isAdmin);
 
   async function handleEditEvent(submitEvent: FormEvent<HTMLFormElement>) {
     submitEvent.preventDefault();

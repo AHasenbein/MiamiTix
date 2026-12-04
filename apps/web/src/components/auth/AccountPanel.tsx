@@ -8,7 +8,6 @@ import { getAccountOverview, getCurrentUser, removeEventFromWishlist } from "@/l
 import { updatePurchaseRequestStatus } from "@/lib/api/listings";
 import { ApiClientError } from "@/lib/api/client";
 import { clearAuthToken, readAuthToken } from "@/lib/auth/token-storage";
-import { deleteAllEventsLocal } from "@/lib/api/events";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { ButtonLink } from "../ui/ButtonLink";
@@ -19,9 +18,7 @@ export function AccountPanel() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [overview, setOverview] = useState<AccountOverview | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
-  const [adminMessage, setAdminMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [isDeletingAllEvents, setIsDeletingAllEvents] = useState(false);
   const [busyIds, setBusyIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -127,48 +124,6 @@ export function AccountPanel() {
     });
   }
 
-  async function handleDeleteAllEvents() {
-    const token = readAuthToken();
-    if (!token) {
-      router.push("/auth/login");
-      return;
-    }
-
-    if (
-      !window.confirm(
-        "Delete ALL events, listings, purchases, purchase requests, and wishlist entries? This cannot be undone."
-      )
-    ) {
-      return;
-    }
-
-    setIsDeletingAllEvents(true);
-    setErrorMessage("");
-    setAdminMessage("");
-    try {
-      const result = await deleteAllEventsLocal(token);
-      setOverview((current) =>
-        current
-          ? {
-              ...current,
-              wishlistedEvents: [],
-              boughtEvents: [],
-              sellingEvents: [],
-              ticketRequestsSent: [],
-              ticketRequestsIncoming: []
-            }
-          : current
-      );
-      setAdminMessage(result.message);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof ApiClientError ? error.message : "Could not delete events."
-      );
-    } finally {
-      setIsDeletingAllEvents(false);
-    }
-  }
-
   return (
     <SurfaceCard className="w-full max-w-2xl p-5 sm:p-8">
       <h1 className="brand-heading text-2xl font-semibold">Your account</h1>
@@ -183,11 +138,6 @@ export function AccountPanel() {
       {errorMessage ? (
         <Alert tone="error" className="mt-6" announce="assertive">
           {errorMessage}
-        </Alert>
-      ) : null}
-      {adminMessage ? (
-        <Alert tone="success" className="mt-6">
-          {adminMessage}
         </Alert>
       ) : null}
 
@@ -207,7 +157,7 @@ export function AccountPanel() {
           </div>
           <div className="flex justify-between gap-4 border-b border-[var(--border)] py-3">
             <dt className="muted-text shrink-0">Seller access</dt>
-            <dd className="min-w-0 text-right">{user.isTrustedSeller ? "Trusted seller" : "Not approved yet"}</dd>
+            <dd className="min-w-0 text-right">{sellerAccessLabel(user)}</dd>
           </div>
         </dl>
       ) : null}
@@ -399,17 +349,22 @@ export function AccountPanel() {
           Log out
         </Button>
       </div>
-      {user?.isPrimaryTrustedSeller ? (
-        <div className="mt-4">
-          <Button
-            variant="danger"
-            disabled={isDeletingAllEvents}
-            onClick={handleDeleteAllEvents}
-          >
-            {isDeletingAllEvents ? "Deleting..." : "Delete all events"}
-          </Button>
-        </div>
-      ) : null}
     </SurfaceCard>
   );
+}
+
+function sellerAccessLabel(user: AuthUser): string {
+  if (user.isAdmin) return "Admin";
+  switch (user.sellerStatus) {
+    case "approved":
+      return "Verified seller";
+    case "pending":
+      return "Application in review";
+    case "rejected":
+      return "Application not approved";
+    case "paused":
+      return "Paused";
+    default:
+      return "Not a seller yet";
+  }
 }

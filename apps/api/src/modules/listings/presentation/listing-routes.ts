@@ -5,7 +5,7 @@ import { HttpError } from "../../../shared/http-error.js";
 import { AuthService } from "../../auth/application/auth-service.js";
 import { EventService } from "../../events/application/event-service.js";
 import { ListingService } from "../application/listing-service.js";
-import { assertTrustedSeller, isTopTrustedSeller } from "../../../shared/trusted-seller.js";
+import { assertTrustedSeller, isAdmin, isTrustedSeller } from "../../../shared/access-control.js";
 
 const createListingSchema = z.object({
   eventId: z.string().min(1).optional(),
@@ -133,7 +133,8 @@ export function createListingRoutes(
       const user = await authService.getCurrentUser(token);
       const listings = await listingService.listListings({
         sellerId: user.id,
-        includeSoldOut: true
+        includeSoldOut: true,
+        includePausedSellers: true
       });
       res.status(200).json({ listings });
     } catch (error) {
@@ -160,6 +161,15 @@ export function createListingRoutes(
   router.get("/:listingId", async (req, res, next) => {
     try {
       const listing = await listingService.getListingById(req.params.listingId);
+      if (await listingService.isSellerPaused(listing.sellerId)) {
+        // Paused sellers' listings are hidden, except from the seller and admins.
+        const viewer = await authService
+          .getCurrentUser(req.headers.authorization?.replace(/^Bearer /, "") ?? "")
+          .catch(() => null);
+        if (!viewer || (viewer.id !== listing.sellerId && !isAdmin(viewer))) {
+          throw new HttpError(404, "Listing not found.");
+        }
+      }
       const sellerNames = await authService.getSellerFirstNames([listing.sellerId]);
       res.status(200).json({ listing: { ...listing, sellerName: sellerNames.get(listing.sellerId) } });
     } catch (error) {
@@ -171,7 +181,7 @@ export function createListingRoutes(
     try {
       const token = extractBearerToken(req.headers.authorization);
       const user = await authService.getCurrentUser(token);
-      assertTrustedSeller(user.email);
+      assertTrustedSeller(user);
       const input = createListingSchema.parse(req.body);
       const listing = await listingService.createListing({
         sellerId: user.id,
@@ -232,11 +242,13 @@ export function createListingRoutes(
       const token = extractBearerToken(req.headers.authorization);
       const user = await authService.getCurrentUser(token);
       const listing = await listingService.getListingById(req.params.listingId);
-      const canEdit = listing.sellerId === user.id || isTopTrustedSeller(user.email);
+      const canEdit = isAdmin(user) || (listing.sellerId === user.id && isTrustedSeller(user));
       if (!canEdit) {
         throw new HttpError(
           403,
-          "Only the listing owner or one of the top 3 trusted sellers can edit listings."
+          user.sellerStatus === "paused" && listing.sellerId === user.id
+            ? "Your seller account is paused, so your listings can't be changed."
+            : "Only the listing owner or an admin can edit listings."
         );
       }
 
@@ -245,10 +257,10 @@ export function createListingRoutes(
       // first so an invalid image can't leave the listing half-updated behind a 400.
       if (input.eventImageUrl !== undefined) {
         const event = await eventService.getEventById(listing.eventId);
-        if (event.organizerId !== user.id && !isTopTrustedSeller(user.email)) {
+        if (event.organizerId !== user.id && !isAdmin(user)) {
           throw new HttpError(
             403,
-            "Only the event organizer or a top trusted seller can change this event's image."
+            "Only the event organizer or an admin can change this event's image."
           );
         }
         await eventService.updateEvent({

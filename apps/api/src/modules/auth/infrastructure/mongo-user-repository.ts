@@ -1,5 +1,5 @@
 import type { Collection } from "mongodb";
-import type { User } from "../domain/auth-provider.js";
+import type { SellerReview, SellerStatus, User } from "../domain/auth-provider.js";
 import type { UserRepository } from "../domain/user-repository.js";
 import { getMongoDb } from "../../../database/mongo.js";
 
@@ -13,6 +13,10 @@ interface UserDocument {
   emailVerificationExpiresAt?: Date;
   providers: User["providers"];
   createdAt: Date;
+  // Only written by setSellerStatus, so a profile update() can never wipe an approval.
+  sellerStatus?: SellerStatus;
+  sellerReviewedBy?: string;
+  sellerReviewedAt?: Date;
 }
 
 export class MongoUserRepository implements UserRepository {
@@ -69,7 +73,30 @@ export class MongoUserRepository implements UserRepository {
     return user;
   }
 
-  private toDocument(user: User): UserDocument {
+  async setSellerStatus(userId: string, review: SellerReview): Promise<void> {
+    const collection = await this.getCollection();
+    await collection.updateOne(
+      { _id: userId },
+      {
+        $set: {
+          sellerStatus: review.status,
+          sellerReviewedBy: review.reviewedBy,
+          sellerReviewedAt: review.reviewedAt
+        }
+      }
+    );
+  }
+
+  async listBySellerStatus(statuses: SellerStatus[]): Promise<User[]> {
+    const collection = await this.getCollection();
+    const documents = await collection
+      .find({ sellerStatus: { $in: statuses } })
+      .sort({ sellerReviewedAt: -1 })
+      .toArray();
+    return documents.map((doc) => this.fromDocument(doc));
+  }
+
+  private toDocument(user: User): Omit<UserDocument, "sellerStatus" | "sellerReviewedBy" | "sellerReviewedAt"> {
     return {
       _id: user.id,
       email: user.email,
@@ -93,7 +120,14 @@ export class MongoUserRepository implements UserRepository {
       emailVerificationTokenHash: doc.emailVerificationTokenHash,
       emailVerificationExpiresAt: doc.emailVerificationExpiresAt,
       providers: doc.providers,
-      createdAt: new Date(doc.createdAt)
+      createdAt: new Date(doc.createdAt),
+      seller: doc.sellerStatus
+        ? {
+            status: doc.sellerStatus,
+            reviewedBy: doc.sellerReviewedBy ?? undefined,
+            reviewedAt: doc.sellerReviewedAt ? new Date(doc.sellerReviewedAt) : undefined
+          }
+        : undefined
     };
   }
 }

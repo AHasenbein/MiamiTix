@@ -1,14 +1,12 @@
 import { Router } from "express";
 import { ZodError, z } from "zod";
-import { env } from "../../../config/env.js";
 import { AttemptLimiter, clientIp } from "../../../shared/attempt-limiter.js";
 import { HttpError } from "../../../shared/http-error.js";
-import { getPrimaryTrustedSellerEmail } from "../../../shared/trusted-seller.js";
-import type { EmailSender } from "../../auth/domain/email-sender.js";
+import type { AuthService } from "../../auth/application/auth-service.js";
+import type { SellerService } from "../application/seller-service.js";
 
 const sellerApplicationSchema = z.object({
   name: z.string().trim().min(1, "Enter your name.").max(100),
-  email: z.email("Enter a valid email.").trim().max(200),
   description: z
     .string()
     .trim()
@@ -18,13 +16,21 @@ const sellerApplicationSchema = z.object({
   website: z.string().optional()
 });
 
-/** Public "apply to be a verified seller" form. Emails the application to the site owner. */
-export function createSellerApplicationRoutes(emailSender: EmailSender): Router {
+function extractBearerToken(authorizationHeader?: string): string {
+  if (!authorizationHeader?.startsWith("Bearer ")) {
+    throw new HttpError(401, "Sign in to apply to be a verified seller.");
+  }
+  return authorizationHeader.substring("Bearer ".length);
+}
+
+/** "Apply to be a verified seller". Signed-in users only, so an approval always maps to an account. */
+export function createSellerApplicationRoutes(authService: AuthService, sellerService: SellerService): Router {
   const router = Router();
   const applicationsByIp = new AttemptLimiter(5, 60 * 60 * 1000);
 
   router.post("/", async (req, res, next) => {
     try {
+      const user = await authService.getCurrentUser(extractBearerToken(req.headers.authorization));
       const input = sellerApplicationSchema.parse(req.body);
       const ipKey = clientIp(req);
       applicationsByIp.assertAllowed(ipKey, "Too many applications from this network.");
@@ -36,18 +42,7 @@ export function createSellerApplicationRoutes(emailSender: EmailSender): Router 
         return;
       }
 
-      const to = env.SELLER_APPLICATIONS_EMAIL ?? getPrimaryTrustedSellerEmail();
-      if (!to) {
-        console.warn("[seller-applications] no inbox configured; set SELLER_APPLICATIONS_EMAIL.");
-        throw new HttpError(503, "Seller applications aren't open right now. Try again later.");
-      }
-
-      await emailSender.sendSellerApplicationEmail({
-        to,
-        name: input.name,
-        email: input.email,
-        description: input.description
-      });
+      await sellerService.apply(user.id, { name: input.name, description: input.description });
       res.status(202).json({ ok: true });
     } catch (error) {
       if (error instanceof ZodError) {

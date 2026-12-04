@@ -6,13 +6,8 @@ import { AuthService } from "../../auth/application/auth-service.js";
 import { EventService } from "../application/event-service.js";
 import type { FeaturedEventRepository } from "../domain/featured-event-repository.js";
 import { ListingService } from "../../listings/application/listing-service.js";
-import { getMongoDb } from "../../../database/mongo.js";
 import { uploadEventImageData } from "../../../shared/cloudinary-uploader.js";
-import {
-  assertPrimaryTrustedSeller,
-  assertTrustedSeller,
-  isTopTrustedSeller
-} from "../../../shared/trusted-seller.js";
+import { assertAdmin, assertTrustedSeller, isAdmin, isTrustedSeller } from "../../../shared/access-control.js";
 
 const createEventSchema = z.object({
   title: z.string().trim().min(2).max(120),
@@ -99,7 +94,7 @@ export function createEventRoutes(
     }
   });
 
-  // Event of the Month. Public read; only the primary trusted seller (admin) can change it.
+  // Event of the Month. Public read; only admins can change it.
   // Registered before "/:eventId" so "featured" isn't treated as an id.
   router.get("/featured", async (_req, res, next) => {
     try {
@@ -124,7 +119,7 @@ export function createEventRoutes(
     try {
       const token = extractBearerToken(req.headers.authorization);
       const user = await authService.getCurrentUser(token);
-      assertPrimaryTrustedSeller(user.email, "Only the admin account can choose the event of the month.");
+      assertAdmin(user, "Only admins can choose the event of the month.");
       const input = setFeaturedEventSchema.parse(req.body);
 
       if (input.eventId === null) {
@@ -158,7 +153,7 @@ export function createEventRoutes(
     try {
       const token = extractBearerToken(req.headers.authorization);
       const user = await authService.getCurrentUser(token);
-      assertTrustedSeller(user.email);
+      assertTrustedSeller(user);
       const input = createEventSchema.parse(req.body);
 
       const event = await eventService.createEvent({
@@ -182,12 +177,9 @@ export function createEventRoutes(
       const token = extractBearerToken(req.headers.authorization);
       const user = await authService.getCurrentUser(token);
       const existingEvent = await eventService.getEventById(req.params.eventId);
-      const canEdit = existingEvent.organizerId === user.id || isTopTrustedSeller(user.email);
+      const canEdit = isAdmin(user) || (existingEvent.organizerId === user.id && isTrustedSeller(user));
       if (!canEdit) {
-        throw new HttpError(
-          403,
-          "Only the event organizer or one of the top 3 trusted sellers can edit events."
-        );
+        throw new HttpError(403, "Only the event organizer or an admin can edit events.");
       }
 
       const input = updateEventSchema.parse(req.body);
@@ -211,7 +203,7 @@ export function createEventRoutes(
     try {
       const token = extractBearerToken(req.headers.authorization);
       const user = await authService.getCurrentUser(token);
-      assertTrustedSeller(user.email);
+      assertTrustedSeller(user);
       const input = uploadEventImageSchema.parse(req.body);
       const imageUrl = await uploadEventImageData(input.imageDataUrl);
       res.status(201).json({ imageUrl });
@@ -220,31 +212,28 @@ export function createEventRoutes(
     }
   });
 
-  router.delete("/admin/all", async (req, res, next) => {
+  // Admins only, one event at a time. Events are shared between sellers, so this also removes
+  // every listing on it (pending ticket requests on those listings get cancelled).
+  router.delete("/:eventId", async (req, res, next) => {
     try {
       const token = extractBearerToken(req.headers.authorization);
       const user = await authService.getCurrentUser(token);
-      assertPrimaryTrustedSeller(user.email);
-
-      const db = await getMongoDb();
-      const [eventsResult, listingsResult, purchasesResult, wishlistsResult, requestsResult] = await Promise.all([
-        db.collection("events").deleteMany({}),
-        db.collection("listings").deleteMany({}),
-        db.collection("purchases").deleteMany({}),
-        db.collection("wishlists").deleteMany({}),
-        db.collection("purchase_requests").deleteMany({})
-      ]);
-
-      res.status(200).json({
-        message: "All events and related marketplace data were deleted.",
-        deleted: {
-          events: eventsResult.deletedCount,
-          listings: listingsResult.deletedCount,
-          purchases: purchasesResult.deletedCount,
-          wishlists: wishlistsResult.deletedCount,
-          purchaseRequests: requestsResult.deletedCount
-        }
+      assertAdmin(user, "Only admins can delete events.");
+      const event = await eventService.getEventById(req.params.eventId);
+      const listings = await listingService.listListings({
+        eventId: event.id,
+        includeSoldOut: true,
+        includePausedSellers: true
       });
+      for (const listing of listings) {
+        await listingService.deleteListing(listing.id);
+      }
+      await eventService.deleteEvent(event.id);
+      const featured = await featuredEventRepository.get();
+      if (featured?.eventId === event.id) {
+        await featuredEventRepository.clear();
+      }
+      res.status(200).json({ message: "Event deleted.", deletedListings: listings.length });
     } catch (error) {
       next(error);
     }

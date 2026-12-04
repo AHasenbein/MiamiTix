@@ -1,4 +1,4 @@
-import type { User } from "../domain/auth-provider.js";
+import type { SellerReview, SellerStatus, User } from "../domain/auth-provider.js";
 import type { UserRepository } from "../domain/user-repository.js";
 
 export class InMemoryUserRepository implements UserRepository {
@@ -35,8 +35,23 @@ export class InMemoryUserRepository implements UserRepository {
   }
 
   async update(user: User): Promise<User> {
+    // Match Mongo: update() never changes seller status.
+    user = { ...user, seller: this.usersById.get(user.id)?.seller };
     this.usersById.set(user.id, user);
     this.userIdsByEmail.set(user.email, user.id);
     return user;
+  }
+
+  async setSellerStatus(userId: string, review: SellerReview): Promise<void> {
+    const user = this.usersById.get(userId);
+    if (user) {
+      this.usersById.set(userId, { ...user, seller: review });
+    }
+  }
+
+  async listBySellerStatus(statuses: SellerStatus[]): Promise<User[]> {
+    return [...this.usersById.values()].filter((user) =>
+      statuses.includes(user.seller?.status ?? "none")
+    );
   }
 }

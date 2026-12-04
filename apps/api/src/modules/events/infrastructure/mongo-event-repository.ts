@@ -58,6 +58,11 @@ export class MongoEventRepository implements EventRepository {
     return documents.map((doc) => this.fromDocument(doc));
   }
 
+  async delete(id: string): Promise<void> {
+    const collection = await this.getCollection();
+    await collection.deleteOne({ _id: id });
+  }
+
   async findById(id: string): Promise<Event | null> {
     const collection = await this.getCollection();
     const document = await collection.findOne({ _id: id });

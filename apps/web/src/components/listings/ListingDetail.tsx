@@ -34,7 +34,7 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
   // lookup (empty state) can't wipe the image on save.
   const [isEventImageDirty, setIsEventImageDirty] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [isTopTrustedSeller, setIsTopTrustedSeller] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [quantity, setQuantity] = useState("1");
   const [phone, setPhone] = useState("");
   const [editTitle, setEditTitle] = useState("");
@@ -96,7 +96,7 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
         const response = await getCurrentUser(token);
         if (!cancelled) {
           setCurrentUserId(response.user.id);
-          setIsTopTrustedSeller(response.user.isTopTrustedSeller);
+          setIsAdmin(response.user.isAdmin);
           setPhone((current) => current || readSavedBuyerPhone());
         }
       } catch {
@@ -301,7 +301,7 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
     return <p className="muted-text text-sm">Listing not found.</p>;
   }
 
-  const canEditListing = Boolean(currentUserId) && (currentUserId === listing.sellerId || isTopTrustedSeller);
+  const canEditListing = Boolean(currentUserId) && (currentUserId === listing.sellerId || isAdmin);
   const canDeleteListing = currentUserId === listing.sellerId;
   const isSoldOut = listing.soldOut || listing.quantity <= 0;
   const isOwnListing = Boolean(currentUserId) && currentUserId === listing.sellerId;
