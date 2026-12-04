@@ -13,6 +13,7 @@ import {
 } from "@/lib/api/auth";
 import type { Listing } from "@/lib/api/listings";
 import {
+  deleteEvent,
   getEvent,
   getFeaturedEvent,
   setFeaturedEvent,
@@ -47,6 +48,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isEventOfMonth, setIsEventOfMonth] = useState(false);
   const [isUpdatingFeatured, setIsUpdatingFeatured] = useState(false);
   const [featuredMessage, setFeaturedMessage] = useState("");
+  const [isDeletingEvent, setIsDeletingEvent] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [editTitle, setEditTitle] = useState("");
   const [editVenue, setEditVenue] = useState("");
   const [editCity, setEditCity] = useState("");
@@ -299,6 +302,29 @@ export function EventDetail({ eventId }: EventDetailProps) {
     }
   }
 
+  async function handleDeleteEvent() {
+    const token = readAuthToken();
+    if (!token || !event) {
+      return;
+    }
+    if (
+      !window.confirm(
+        `Delete "${event.title}"? This also removes every listing on it and cancels their pending requests. This can't be undone.`
+      )
+    ) {
+      return;
+    }
+    setIsDeletingEvent(true);
+    setDeleteError("");
+    try {
+      await deleteEvent(token, event.id);
+      router.push("/events");
+    } catch (error) {
+      setDeleteError(error instanceof ApiClientError ? error.message : "Could not delete this event.");
+      setIsDeletingEvent(false);
+    }
+  }
+
   const eventEnded = hasEventStarted(event.startAt);
   const shouldShowVenue = Boolean(event.venue?.trim()) && event.venue.trim() !== "TBD";
   const shouldShowDescription =
@@ -380,6 +406,18 @@ export function EventDetail({ eventId }: EventDetailProps) {
           </Button>
         ) : null}
         {featuredMessage ? <Alert tone="info">{featuredMessage}</Alert> : null}
+        {isAdmin ? (
+          <Button
+            variant="danger"
+            type="button"
+            className="w-full"
+            disabled={isDeletingEvent}
+            onClick={handleDeleteEvent}
+          >
+            {isDeletingEvent ? "Deleting..." : "Delete event"}
+          </Button>
+        ) : null}
+        {deleteError ? <Alert tone="error">{deleteError}</Alert> : null}
         {canEditEvent ? (
           <div className="grid gap-3">
             <Button

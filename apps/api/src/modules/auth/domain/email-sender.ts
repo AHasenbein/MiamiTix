@@ -26,6 +26,8 @@ export interface SellerApplicationEmailParams {
   name: string;
   email: string;
   description: string;
+  /** The admin page where the application can be approved or rejected. */
+  reviewUrl: string;
 }
 
 export interface EmailSender {

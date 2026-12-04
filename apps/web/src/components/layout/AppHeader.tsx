@@ -23,6 +23,7 @@ export function AppHeader({ onAuthChange }: AppHeaderProps) {
   const pathname = usePathname();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [canSell, setCanSell] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const authedPrimaryItems: NavItem[] = [{ href: "/events", label: "Events" }];
   if (canSell) {
@@ -30,6 +31,7 @@ export function AppHeader({ onAuthChange }: AppHeaderProps) {
   }
   const authedSecondaryItems: NavItem[] = [
     { href: "/listings/mine", label: "My listings" },
+    ...(isAdmin ? [{ href: "/admin/sellers", label: "Admin" }] : []),
     { href: "/account", label: "Account" }
   ];
 
@@ -41,12 +43,17 @@ export function AppHeader({ onAuthChange }: AppHeaderProps) {
       onAuthChange?.(authed);
       if (!token) {
         setCanSell(false);
+        setIsAdmin(false);
         return;
       }
       void getCurrentUser(token)
-        .then((response) => setCanSell(response.user.isTrustedSeller))
+        .then((response) => {
+          setCanSell(response.user.isTrustedSeller);
+          setIsAdmin(response.user.isAdmin);
+        })
         .catch((error) => {
           setCanSell(false);
+          setIsAdmin(false);
           // Expired/invalid session: drop the stale token so the UI stops looking logged in.
           // Network errors (status 0) keep the token.
           if (error instanceof ApiClientError && error.statusCode === 401) {
@@ -77,6 +84,7 @@ export function AppHeader({ onAuthChange }: AppHeaderProps) {
     setIsAuthenticated(false);
     onAuthChange?.(false);
     setCanSell(false);
+    setIsAdmin(false);
     router.push("/auth/login");
   }
 
