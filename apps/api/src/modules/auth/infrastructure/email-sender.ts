@@ -237,7 +237,7 @@ export class VerificationEmailSender implements EmailSender {
     ].join("\n");
 
     if (!isSmtpConfigured()) {
-      console.log(`[email] seller application (would go to ${params.to}):\n${text}`);
+      console.log(`[email] seller application (would go to ${params.to.join(", ")}):\n${text}`);
       return;
     }
 

@@ -1,26 +1,50 @@
 "use client";
 
+import Link from "next/link";
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { AuthUser } from "@/lib/api/auth";
+import { getCurrentUser } from "@/lib/api/auth";
 import { ApiClientError } from "@/lib/api/client";
 import { submitSellerApplication } from "@/lib/api/seller-applications";
+import { readAuthToken } from "@/lib/auth/token-storage";
 import { Input } from "@/components/ui/Input";
 
 type Status = { kind: "idle" } | { kind: "sending" } | { kind: "sent" } | { kind: "error"; message: string };
 
-/** "Apply to be a verified seller": name, email and a short description, sent to the site owner. */
+/** Message shown instead of the form when this account can't (or needn't) apply. */
+function blockedMessage(user: AuthUser): string | null {
+  if (user.isTrustedSeller) return "You're a verified seller. Go ahead and list tickets.";
+  if (user.sellerStatus === "pending") return "Your application is in review. We'll email you once it's decided.";
+  if (user.sellerStatus === "paused") return "Your seller account is paused. Contact us if you think this is a mistake.";
+  return null;
+}
+
+/** "Apply to be a verified seller": signed-in users send a short description for admins to review. */
 export function SellerApplicationForm() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  // undefined: still checking; null: signed out.
+  const [user, setUser] = useState<AuthUser | null | undefined>(undefined);
+
+  useEffect(() => {
+    const token = readAuthToken();
+    const request = token ? getCurrentUser(token).then((response) => response.user) : Promise.resolve(null);
+    request.catch(() => null).then(setUser);
+  }, []);
 
   async function handleSubmit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
+    const token = readAuthToken();
+    if (!token) {
+      setUser(null);
+      return;
+    }
     const form = formEvent.currentTarget;
     const data = new FormData(form);
     setStatus({ kind: "sending" });
     try {
-      await submitSellerApplication({
+      await submitSellerApplication(token, {
         name: String(data.get("name") ?? ""),
-        email: String(data.get("email") ?? ""),
         description: String(data.get("description") ?? ""),
         website: String(data.get("website") ?? "")
       });
@@ -45,16 +69,31 @@ export function SellerApplicationForm() {
         </p>
       </div>
 
-      {status.kind === "sent" ? (
+      {user === undefined ? null : user === null ? (
+        <p className="text-center text-sm text-[var(--foreground)]">
+          <Link href={`/auth/login?returnTo=${encodeURIComponent("/")}`} className="underline">
+            Sign in
+          </Link>{" "}
+          to apply. Your application is linked to your account.
+        </p>
+      ) : status.kind !== "sent" && blockedMessage(user) ? (
+        <p className="text-center text-sm text-[var(--foreground)]" role="status">
+          {blockedMessage(user)}
+        </p>
+      ) : status.kind === "sent" ? (
         <p className="text-center text-sm text-[var(--foreground)]" role="status">
           Thanks! Your application is in. We&apos;ll be in touch.
         </p>
       ) : (
         <form className="mx-auto grid w-full max-w-2xl gap-4" onSubmit={handleSubmit}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Name" name="name" autoComplete="name" required maxLength={100} />
-            <Input label="Email" name="email" type="email" autoComplete="email" required maxLength={200} />
-          </div>
+          <Input
+            label="Name"
+            name="name"
+            autoComplete="name"
+            required
+            maxLength={100}
+            defaultValue={user.displayName}
+          />
           <label className="grid gap-1.5 text-sm">
             <span className="text-[13px] font-medium text-[var(--silver)]">Short description</span>
             <textarea

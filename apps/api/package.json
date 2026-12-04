@@ -10,7 +10,8 @@
     "test": "npm run test:smoke",
     "test:smoke": "npm run build && npm run test:smoke-auth && npm run test:smoke-market",
     "test:smoke-auth": "node scripts/smoke-auth.mjs",
-    "test:smoke-market": "node scripts/smoke-market.mjs"
+    "test:smoke-market": "node scripts/smoke-market.mjs",
+    "migrate:trusted-sellers": "node scripts/migrate-trusted-sellers.mjs"
   },
   "dependencies": {
     "@types/nodemailer": "^8.0.0",

@@ -23,6 +23,9 @@ import { MongoWishlistRepository } from "./modules/events/infrastructure/mongo-w
 import { MongoFeaturedEventRepository } from "./modules/events/infrastructure/mongo-featured-event-repository.js";
 import { MongoPurchaseRequestRepository } from "./modules/listings/infrastructure/mongo-purchase-request-repository.js";
 import { createSellerApplicationRoutes } from "./modules/seller/presentation/seller-application-routes.js";
+import { SellerService } from "./modules/seller/application/seller-service.js";
+import { MongoSellerApplicationRepository } from "./modules/seller/infrastructure/mongo-seller-application-repository.js";
+import { createAdminRoutes } from "./modules/admin/presentation/admin-routes.js";
 
 export function createApp() {
   const app = express();
@@ -67,6 +70,11 @@ export function createApp() {
   );
   const wishlistRepository = new MongoWishlistRepository();
   const featuredEventRepository = new MongoFeaturedEventRepository();
+  const sellerService = new SellerService(
+    userRepository,
+    new MongoSellerApplicationRepository(),
+    emailSender
+  );
 
   app.use(helmet());
   app.use(
@@ -102,7 +110,8 @@ export function createApp() {
   );
   app.use("/api/v1/events", createEventRoutes(eventService, authService, listingService, featuredEventRepository));
   app.use("/api/v1/listings", createListingRoutes(listingService, authService, eventService));
-  app.use("/api/v1/seller-applications", createSellerApplicationRoutes(emailSender));
+  app.use("/api/v1/seller-applications", createSellerApplicationRoutes(authService, sellerService));
+  app.use("/api/v1/admin", createAdminRoutes(authService, sellerService));
 
   app.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (error instanceof HttpError) {

@@ -5,4 +5,5 @@ export interface EventRepository {
   update(event: Event): Promise<Event>;
   list(): Promise<Event[]>;
   findById(id: string): Promise<Event | null>;
+  delete(id: string): Promise<void>;
 }

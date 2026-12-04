@@ -21,8 +21,8 @@ export interface PurchaseRequestEmailParams {
 }
 
 export interface SellerApplicationEmailParams {
-  /** Where applications go. Server-side only; never sent to the browser. */
-  to: string;
+  /** The admin inboxes. Server-side only; never sent to the browser. */
+  to: string[];
   name: string;
   email: string;
   description: string;
