@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -15,6 +16,32 @@ import { Button } from "../ui/Button";
 import { EventImagePicker } from "../ui/EventImagePicker";
 import { Input } from "../ui/Input";
 import { SurfaceCard } from "../ui/SurfaceCard";
+
+/** Why this account can't list yet, with a way to apply when applying would help. */
+function SellerAccessNotice({ user }: { user: AuthUser }) {
+  if (user.sellerStatus === "pending") {
+    return (
+      <Alert tone="info">
+        Your seller application is in review. We&apos;ll email you once it&apos;s decided.
+      </Alert>
+    );
+  }
+  if (user.sellerStatus === "paused") {
+    return (
+      <Alert tone="info">
+        Your seller account is paused. Contact us if you think this is a mistake.
+      </Alert>
+    );
+  }
+  return (
+    <Alert tone="info">
+      Only verified sellers can list tickets.{" "}
+      <Link href="/#apply-to-sell" className="font-semibold underline underline-offset-4">
+        Apply to sell
+      </Link>
+    </Alert>
+  );
+}
 
 function toIsoFromDateTimeLocal(value: string): string | null {
   const date = new Date(value);
@@ -389,12 +416,7 @@ export function CreateListingForm({ initialEventId }: CreateListingFormProps = {
             </p>
           </header>
 
-          {currentUser && !currentUser.isTrustedSeller ? (
-            <Alert tone="info">
-              Selling is restricted to trusted accounts. Ask support to add your email to the trusted
-              seller allowlist.
-            </Alert>
-          ) : null}
+          {currentUser && !currentUser.isTrustedSeller ? <SellerAccessNotice user={currentUser} /> : null}
 
           <EventImagePicker
             variant="hero"
@@ -632,12 +654,7 @@ export function CreateListingForm({ initialEventId }: CreateListingFormProps = {
             Type an event name, set seat type and price, then publish.
           </p>
         </header>
-        {currentUser && !currentUser.isTrustedSeller ? (
-          <Alert tone="info">
-            Selling is restricted to trusted accounts. Ask support to add your email to the trusted
-            seller allowlist.
-          </Alert>
-        ) : null}
+        {currentUser && !currentUser.isTrustedSeller ? <SellerAccessNotice user={currentUser} /> : null}
         <form className="grid gap-4" onSubmit={handleSubmit}>
           <div className="grid gap-3 sm:grid-cols-3">
             <Input

@@ -59,7 +59,7 @@ export function SellerApplicationForm() {
   }
 
   return (
-    <section className="grid gap-6 border-t border-[var(--border)] pt-12">
+    <section id="apply-to-sell" className="grid scroll-mt-24 gap-6 border-t border-[var(--border)] pt-12">
       <div className="text-center">
         <h2 className="display-heading text-xl font-extrabold uppercase text-[var(--foreground)] sm:text-2xl">
           Apply to be a verified seller
