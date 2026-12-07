@@ -3,3 +3,6 @@ apps/web/.next
 apps/api/dist
 .git
 .DS_Store
+**/.env
+**/.env.*
+!**/.env.example

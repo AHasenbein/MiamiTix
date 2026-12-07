@@ -116,6 +116,7 @@ export class SellerService {
         reviewedBy: input.adminId,
         reviewedAt
       });
+      await this.notifyApplicant(applicant, application.name, input.decision);
     }
 
     const [view] = (await this.listApplicationsByIds([application.id]));
@@ -163,6 +164,25 @@ export class SellerService {
       reviewedAt: review.reviewedAt.toISOString(),
       reviewedBy: this.toPersonRef(input.adminId, reviewers)
     };
+  }
+
+  private async notifyApplicant(
+    applicant: User,
+    name: string,
+    decision: "approved" | "rejected"
+  ): Promise<void> {
+    const webUrl = env.APP_WEB_URL.replace(/\/+$/, "");
+    try {
+      await this.emailSender.sendSellerDecisionEmail({
+        to: applicant.email,
+        name,
+        decision,
+        nextUrl: decision === "approved" ? `${webUrl}/listings/new` : `${webUrl}/#apply-to-sell`
+      });
+    } catch (error) {
+      // The decision is saved; a failed email shouldn't undo it or fail the admin's request.
+      console.error("[seller-applications] decision email failed:", error);
+    }
   }
 
   private async listApplicationsByIds(ids: string[]): Promise<SellerApplicationView[]> {
