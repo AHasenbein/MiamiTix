@@ -14,7 +14,6 @@ type Status = { kind: "idle" } | { kind: "sending" } | { kind: "sent" } | { kind
 
 /** Message shown instead of the form when this account can't (or needn't) apply. */
 function blockedMessage(user: AuthUser): string | null {
-  if (user.isTrustedSeller) return "You're a verified seller. Go ahead and list tickets.";
   if (user.sellerStatus === "pending") return "Your application is in review. We'll email you once it's decided.";
   if (user.sellerStatus === "paused") return "Your seller account is paused. Contact us if you think this is a mistake.";
   return null;
@@ -58,13 +57,19 @@ export function SellerApplicationForm() {
     }
   }
 
+  // Verified sellers have nothing to apply for; the "Got a spare ticket?" panel below covers them.
+  if (user?.isTrustedSeller && status.kind !== "sent") return null;
+
   return (
-    <section id="apply-to-sell" className="grid scroll-mt-24 gap-6 border-t border-[var(--border)] pt-12">
+    <section
+      id="apply-to-sell"
+      className="grid scroll-mt-24 gap-6 rounded-[var(--radius-lg)] border border-white/10 bg-black/55 p-6 backdrop-blur-md sm:p-10"
+    >
       <div className="text-center">
         <h2 className="display-heading text-xl font-extrabold uppercase text-[var(--foreground)] sm:text-2xl">
           Apply to be a verified seller
         </h2>
-        <p className="mt-1 text-sm text-[var(--muted)]">
+        <p className="mt-1 text-sm text-[var(--silver)]">
           Tell us who you are and what you sell. We&apos;ll get back to you by email.
         </p>
       </div>
@@ -103,7 +108,7 @@ export function SellerApplicationForm() {
               maxLength={1000}
               rows={3}
               placeholder="What events do you sell tickets for, and how many?"
-              className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-[var(--foreground)] outline-none transition placeholder:text-zinc-600 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+              className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)]/80 px-3 py-2.5 text-[var(--foreground)] outline-none transition placeholder:text-zinc-600 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
             />
           </label>
           {/* Honeypot: off-screen and skipped by keyboard and screen readers; bots fill it in. */}
