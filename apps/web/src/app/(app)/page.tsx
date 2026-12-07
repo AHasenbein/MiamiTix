@@ -21,8 +21,10 @@ export default function Home() {
         {/* Neon palms are switched off for now. To bring them back: <NeonPalms /> from
             @/components/home/NeonPalms (or <Palm tone="blue" /> inside the wordmark). */}
         <section className="page-shell grid items-center gap-10 py-12 sm:py-20 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-16 lg:pb-28 lg:pt-12">
-          {/* On desktop this column matches the featured ticket's height, items spread evenly. */}
-          <div className="flex flex-col gap-7 lg:self-stretch lg:justify-between lg:gap-0">
+          {/* On desktop this column matches the featured ticket's height, items spread evenly.
+              gap-7 stays as the minimum: with no upcoming event the ticket isn't rendered and
+              there's no height to spread over, so without it everything stacks with no space. */}
+          <div className="flex flex-col gap-7 lg:self-stretch lg:justify-between">
             <h1 className="display-heading text-[clamp(1.85rem,7.4vw,3.6rem)] font-extrabold uppercase leading-[1.02] text-[var(--foreground)]">
               {/* Signature wordmark (brand/source/wordmark-signature.png, background made transparent). */}
               <span className="relative block w-full max-w-[28rem] sm:max-w-[22rem]">
