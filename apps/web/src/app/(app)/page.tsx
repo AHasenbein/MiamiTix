@@ -76,12 +76,12 @@ export default function Home() {
 
         <SellerApplicationForm />
 
-        <section className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
+        <section className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-white/10 bg-black/55 p-6 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:p-10">
           <div>
             <h2 className="display-heading text-xl font-extrabold uppercase text-[var(--foreground)] sm:text-2xl">
               Got a spare ticket?
             </h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">
+            <p className="mt-1 text-sm text-[var(--silver)]">
               Verified sellers can list in about a minute.
             </p>
           </div>
