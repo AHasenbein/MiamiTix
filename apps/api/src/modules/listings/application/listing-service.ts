@@ -120,16 +120,25 @@ export class ListingService {
     return this.toResponse(created, event);
   }
 
+  /**
+   * Public views leave out paused sellers' listings. Pass includePausedSellers for the seller's
+   * own account page and for admin work.
+   */
   async listListings(filters: {
     eventId?: string;
     sellerId?: string;
     includeSoldOut?: boolean;
+    includePausedSellers?: boolean;
   }): Promise<ListingResponse[]> {
     const listings = await this.listingRepository.list();
+    const pausedSellerIds = filters.includePausedSellers
+      ? new Set<string>()
+      : await this.getPausedSellerIds();
     const filtered = listings
       .filter((listing) => (filters.eventId ? listing.eventId === filters.eventId : true))
       .filter((listing) => (filters.sellerId ? listing.sellerId === filters.sellerId : true))
-      .filter((listing) => (filters.includeSoldOut ? true : !listing.soldOut));
+      .filter((listing) => (filters.includeSoldOut ? true : !listing.soldOut))
+      .filter((listing) => !pausedSellerIds.has(listing.sellerId));
 
     // Load events once instead of one lookup per listing, and skip listings whose event
     // no longer exists so one orphaned row can't break every page that lists tickets.
@@ -145,6 +154,19 @@ export class ListingService {
       responses.push(await this.toResponse(listing, event));
     }
     return responses;
+  }
+
+  async isSellerPaused(sellerId: string): Promise<boolean> {
+    const seller = await this.userRepository?.findById(sellerId);
+    return seller?.seller?.status === "paused";
+  }
+
+  private async getPausedSellerIds(): Promise<Set<string>> {
+    if (!this.userRepository) {
+      return new Set();
+    }
+    const paused = await this.userRepository.listBySellerStatus(["paused"]);
+    return new Set(paused.map((user) => user.id));
   }
 
   async getListingById(listingId: string): Promise<ListingResponse> {
@@ -240,6 +262,10 @@ export class ListingService {
 
     if (listing.sellerId === input.buyerId && env.NODE_ENV !== "development") {
       throw new HttpError(400, "You cannot buy your own listing.");
+    }
+
+    if (await this.isSellerPaused(listing.sellerId)) {
+      throw new HttpError(404, "Listing not found.");
     }
 
     if (listing.soldOut || listing.quantity < input.quantity) {

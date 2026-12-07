@@ -115,24 +115,9 @@ export async function uploadEventImage(
   return response.imageUrl;
 }
 
-export async function deleteAllEventsLocal(token: string): Promise<{
-  message: string;
-  deleted: {
-    events: number;
-    listings: number;
-    purchases: number;
-    wishlists: number;
-  };
-}> {
-  return apiRequest<{
-    message: string;
-    deleted: {
-      events: number;
-      listings: number;
-      purchases: number;
-      wishlists: number;
-    };
-  }>("/api/v1/events/admin/all", {
+/** Admins only. Also removes every listing on the event. */
+export async function deleteEvent(token: string, eventId: string): Promise<{ message: string; deletedListings: number }> {
+  return apiRequest<{ message: string; deletedListings: number }>(`/api/v1/events/${encodeURIComponent(eventId)}`, {
     method: "DELETE",
     token
   });

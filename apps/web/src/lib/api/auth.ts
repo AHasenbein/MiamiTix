@@ -1,14 +1,18 @@
 import { apiRequest } from "./client";
 
+export type SellerStatus = "none" | "pending" | "approved" | "rejected" | "paused";
+
 export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
   providers: string[];
   emailVerified: boolean;
+  sellerStatus: SellerStatus;
+  /** Approved seller or admin: can create events and listings. */
   isTrustedSeller: boolean;
-  isPrimaryTrustedSeller: boolean;
-  isTopTrustedSeller: boolean;
+  /** One of the ADMIN_EMAILS accounts. */
+  isAdmin: boolean;
   createdAt: string;
 }
 

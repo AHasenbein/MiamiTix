@@ -99,7 +99,7 @@ export function createAuthRoutes(
       const token = extractBearerToken(req.headers.authorization);
       const user = await authService.getCurrentUser(token);
       const [sellingListings, boughtEvents, sentRequests, incomingRequests, wishlistedEventIds] = await Promise.all([
-        listingService.listListings({ sellerId: user.id, includeSoldOut: true }),
+        listingService.listListings({ sellerId: user.id, includeSoldOut: true, includePausedSellers: true }),
         listingService.listBoughtEvents(user.id),
         listingService.listPurchaseRequestsByBuyer(user.id),
         listingService.listPurchaseRequestsBySeller(user.id),

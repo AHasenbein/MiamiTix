@@ -7,11 +7,8 @@ import { SessionService } from "./session-service.js";
 import { env } from "../../../config/env.js";
 import type { EmailSender, VerificationEmailResult } from "../domain/email-sender.js";
 import type { OAuthProviderId, OAuthIdentity } from "../domain/oauth-provider-adapter.js";
-import {
-  isTopTrustedSeller,
-  isPrimaryTrustedSeller,
-  isTrustedSeller
-} from "../../../shared/trusted-seller.js";
+import type { SellerStatus } from "../domain/auth-provider.js";
+import { isAdmin, isTrustedSeller } from "../../../shared/access-control.js";
 
 export interface RegisterInput {
   email: string;
@@ -43,9 +40,9 @@ export interface UserResponse {
   displayName: string;
   providers: string[];
   emailVerified: boolean;
+  sellerStatus: SellerStatus;
   isTrustedSeller: boolean;
-  isPrimaryTrustedSeller: boolean;
-  isTopTrustedSeller: boolean;
+  isAdmin: boolean;
   createdAt: string;
 }
 
@@ -307,16 +304,18 @@ export class AuthService {
     return { token, user: this.toUserResponse(mergedUser) };
   }
 
-  private toUserResponse(user: User): UserResponse {
+  toUserResponse(user: User): UserResponse {
+    const sellerStatus = user.seller?.status ?? "none";
+    const subject = { email: user.email, emailVerified: user.emailVerified, sellerStatus };
     return {
       id: user.id,
       email: user.email,
       displayName: user.displayName,
       providers: user.providers.map((provider) => provider.provider),
       emailVerified: user.emailVerified,
-      isTrustedSeller: isTrustedSeller(user.email),
-      isPrimaryTrustedSeller: isPrimaryTrustedSeller(user.email),
-      isTopTrustedSeller: isTopTrustedSeller(user.email),
+      sellerStatus,
+      isTrustedSeller: isTrustedSeller(subject),
+      isAdmin: isAdmin(subject),
       createdAt: user.createdAt.toISOString()
     };
   }

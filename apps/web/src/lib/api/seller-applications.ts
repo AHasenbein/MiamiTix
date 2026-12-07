@@ -2,15 +2,16 @@ import { apiRequest } from "./client";
 
 export interface SellerApplicationInput {
   name: string;
-  email: string;
   description: string;
   /** Honeypot. Always empty for real people. */
   website?: string;
 }
 
-export async function submitSellerApplication(input: SellerApplicationInput): Promise<void> {
+/** Signed-in users only: the application is tied to the account that sends it. */
+export async function submitSellerApplication(token: string, input: SellerApplicationInput): Promise<void> {
   await apiRequest<{ ok: true }>("/api/v1/seller-applications", {
     method: "POST",
+    token,
     body: JSON.stringify(input)
   });
 }

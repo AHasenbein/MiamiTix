@@ -14,7 +14,7 @@ TypeScript monorepo:
    - `cp apps/api/.env.example apps/api/.env`
    - set a strong `JWT_SECRET`
    - set `MONGODB_URI` and `MONGODB_DB_NAME`
-   - set `TRUSTED_SELLER_EMAILS` to approved seller emails
+   - set `ADMIN_EMAILS` to the admin accounts (they approve sellers on the site)
 3. Run API:
    - `npm run dev:api`
 4. Run web app:
@@ -44,7 +44,10 @@ TypeScript monorepo:
   - `CORS_ORIGIN`
   - `MONGODB_URI`
   - `MONGODB_DB_NAME`
-  - `TRUSTED_SELLER_EMAILS`
+  - `ADMIN_EMAILS` (comma-separated). Admins approve verified sellers on the site; sellers live in the database.
+- Moving off the old `TRUSTED_SELLER_EMAILS` list (once, at deploy):
+  - `npm run -w @ticket-splice/api migrate:trusted-sellers` shows what would change (dry run)
+  - add `-- --apply` to write it. It also warns if an admin email has no verified account yet.
 - Web required env:
   - `NEXT_PUBLIC_API_URL`
   - `NEXT_PUBLIC_SITE_URL` (optional) — public site URL used for link previews (Instagram, iMessage, etc.). Defaults to Netlify's `URL`; set it if you serve from a custom domain that isn't the Netlify primary domain.

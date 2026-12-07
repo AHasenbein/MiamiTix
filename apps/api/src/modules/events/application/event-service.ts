@@ -103,6 +103,10 @@ export class EventService {
     return this.toResponse(event);
   }
 
+  async deleteEvent(eventId: string): Promise<void> {
+    await this.eventRepository.delete(eventId);
+  }
+
   async updateEvent(input: UpdateEventInput): Promise<EventResponse> {
     const event = await this.eventRepository.findById(input.eventId);
     if (!event) {
