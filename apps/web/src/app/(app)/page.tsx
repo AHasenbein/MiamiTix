@@ -5,6 +5,7 @@ import { EventOfTheMonth } from "@/components/home/EventOfTheMonth";
 import { EventTicker } from "@/components/home/EventTicker";
 import { SearchAutocomplete } from "@/components/search/SearchAutocomplete";
 import { NextEventTicket } from "@/components/home/NextEventTicket";
+import { SellerApplicationForm } from "@/components/home/SellerApplicationForm";
 import { FeaturedPalette } from "@/components/home/FeaturedPalette";
 
 export default function Home() {
@@ -73,8 +74,7 @@ export default function Home() {
 
         <EventOfTheMonth />
 
-        {/* Verified seller application form, switched off for now:
-            <SellerApplicationForm /> from @/components/home/SellerApplicationForm */}
+        <SellerApplicationForm />
 
         <section className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
           <div>

@@ -349,6 +349,13 @@ export function AccountPanel() {
           Log out
         </Button>
       </div>
+      {user?.isAdmin ? (
+        <div className="mt-4">
+          <ButtonLink href="/admin/sellers" variant="secondary">
+            Review sellers
+          </ButtonLink>
+        </div>
+      ) : null}
     </SurfaceCard>
   );
 }

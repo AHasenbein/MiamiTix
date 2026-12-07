@@ -5,6 +5,7 @@ import type {
   EmailSender,
   PurchaseRequestEmailParams,
   SellerApplicationEmailParams,
+  SellerDecisionEmailParams,
   VerificationEmailResult
 } from "../domain/email-sender.js";
 
@@ -233,6 +234,7 @@ export class VerificationEmailSender implements EmailSender {
       "About them:",
       params.description,
       "",
+      `Approve or reject it: ${params.reviewUrl}`,
       "Reply to this email to reach the applicant."
     ].join("\n");
 
@@ -253,10 +255,60 @@ export class VerificationEmailSender implements EmailSender {
 <p>Name: ${escapeHtml(params.name)}<br>Email: ${escapeHtml(params.email)}</p>
 <p>About them:</p>
 <p style="white-space:pre-wrap;">${escapeHtml(params.description)}</p>
+<p><a href="${escapeHtml(params.reviewUrl)}">Approve or reject it</a></p>
 <p>Reply to this email to reach the applicant.</p>`
       });
     } catch (error) {
       console.error("[email] seller application send failed:", error);
+      throw error;
+    }
+  }
+
+  async sendSellerDecisionEmail(params: SellerDecisionEmailParams): Promise<void> {
+    const approved = params.decision === "approved";
+    const subject = approved
+      ? "You're a verified seller on Miami Tix"
+      : "Your Miami Tix seller application";
+    const lines = approved
+      ? [
+          `Hi ${params.name},`,
+          "",
+          "Good news: your application was approved. You can now list tickets on Miami Tix.",
+          "",
+          `List your tickets: ${params.nextUrl}`
+        ]
+      : [
+          `Hi ${params.name},`,
+          "",
+          "Thanks for applying to sell on Miami Tix. We weren't able to approve your application this time.",
+          "",
+          `If something has changed, you're welcome to apply again: ${params.nextUrl}`
+        ];
+    const text = lines.join("\n");
+
+    if (!isSmtpConfigured()) {
+      console.log(`[email] seller decision for ${params.to}:\n${text}`);
+      return;
+    }
+
+    const linkText = approved ? "List your tickets" : "Apply again";
+    const body = approved
+      ? "Good news: your application was approved. You can now list tickets on Miami Tix."
+      : "Thanks for applying to sell on Miami Tix. We weren't able to approve your application this time. If something has changed, you're welcome to apply again.";
+
+    try {
+      const transporter = createTransporter();
+      await transporter.sendMail({
+        from: env.EMAIL_FROM,
+        to: params.to,
+        subject,
+        text,
+        html: `<p>Hi ${escapeHtml(params.name)},</p>
+<p>${escapeHtml(body)}</p>
+<p><a href="${escapeAttr(params.nextUrl)}">${linkText}</a></p>`
+      });
+    } catch (error) {
+      console.error("[email] seller decision send failed:", error);
       throw error;
     }
   }
