@@ -6,6 +6,28 @@ TypeScript monorepo:
 - `apps/web`: Next.js frontend (Netlify)
 - `apps/api`: Express API with modular auth / events / listings domains, JWT + Google OAuth, MongoDB, Cloudinary image uploads (Fly.io)
 
+## Architecture
+
+```
+apps/web   Next.js (App Router) frontend, deployed on Netlify
+apps/api   Express API, containerized and deployed on Fly.io
+           src/modules/{auth, events, listings, seller, admin}
+             domain/          entities and repository interfaces
+             application/     services holding the business rules
+             infrastructure/  MongoDB repository implementations
+             presentation/    Express routes with Zod request schemas
+```
+
+Each module keeps its business rules independent of Express and MongoDB. Services only see repository interfaces, so storage can change without touching the rules.
+
+**Key decisions**
+
+- **Auth.** Email and password with bcrypt (cost 12) and email verification, plus Google OAuth with HMAC-signed, 10-minute state tied to a browser nonce. Sessions are JWTs.
+- **Trust model.** Only sellers approved by an admin can create events and listings. Admins come from `ADMIN_EMAILS`, and sellers are stored in the database with an application and approval flow (a one-time migration script moved the old hard-coded allowlist into it).
+- **Abuse protection.** Helmet, a strict CORS origin, Zod validation on every route, and fixed-window attempt limits on login, registration and seller applications.
+- **Config fails fast.** Environment variables are parsed with Zod at startup, so a missing secret stops the API before it serves traffic.
+- **Testing.** End-to-end smoke tests boot the real app and run through auth, seller approval, events, listings and account flows over HTTP.
+
 ## Quick start
 
 1. Install dependencies:
@@ -50,7 +72,7 @@ TypeScript monorepo:
   - add `-- --apply` to write it. It also warns if an admin email has no verified account yet.
 - Web required env:
   - `NEXT_PUBLIC_API_URL`
-  - `NEXT_PUBLIC_SITE_URL` (optional) — public site URL used for link previews (Instagram, iMessage, etc.). Defaults to Netlify's `URL`; set it if you serve from a custom domain that isn't the Netlify primary domain.
+  - `NEXT_PUBLIC_SITE_URL` (optional): public site URL used for link previews (Instagram, iMessage, etc.). Defaults to Netlify's `URL`; set it if you serve from a custom domain that isn't the Netlify primary domain.
   - Avoid adding backend secrets to Netlify web env vars.
 
 ## Auth configuration
