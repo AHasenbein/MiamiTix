@@ -18,16 +18,9 @@ interface ListingDocument {
 }
 
 export class MongoListingRepository implements ListingRepository {
-  private collectionPromise: Promise<Collection<ListingDocument>> | null = null;
-
   private async getCollection(): Promise<Collection<ListingDocument>> {
-    if (!this.collectionPromise) {
-      this.collectionPromise = getMongoDb().then((db) =>
-        db.collection<ListingDocument>("listings")
-      );
-    }
-
-    return this.collectionPromise;
+    const db = await getMongoDb();
+    return db.collection<ListingDocument>("listings");
   }
 
   async create(listing: Listing): Promise<Listing> {

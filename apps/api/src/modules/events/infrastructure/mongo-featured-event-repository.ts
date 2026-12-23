@@ -12,15 +12,9 @@ interface SiteSettingDocument extends FeaturedEventSelection {
 }
 
 export class MongoFeaturedEventRepository implements FeaturedEventRepository {
-  private collectionPromise: Promise<Collection<SiteSettingDocument>> | null = null;
-
   private async getCollection(): Promise<Collection<SiteSettingDocument>> {
-    if (!this.collectionPromise) {
-      this.collectionPromise = getMongoDb().then((db) =>
-        db.collection<SiteSettingDocument>("site_settings")
-      );
-    }
-    return this.collectionPromise;
+    const db = await getMongoDb();
+    return db.collection<SiteSettingDocument>("site_settings");
   }
 
   async get(): Promise<FeaturedEventSelection | null> {
