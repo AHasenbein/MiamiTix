@@ -39,6 +39,14 @@ export class AttemptLimiter {
     this.pruneIfLarge();
   }
 
+  /** Gives back one attempt recorded up front that turned out not to count. */
+  refund(key: string): void {
+    const bucket = this.getActiveBucket(key);
+    if (bucket && bucket.count > 0) {
+      bucket.count -= 1;
+    }
+  }
+
   reset(key: string): void {
     this.buckets.delete(key);
   }

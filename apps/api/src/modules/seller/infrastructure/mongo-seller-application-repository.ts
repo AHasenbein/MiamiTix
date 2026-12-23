@@ -16,15 +16,9 @@ interface SellerApplicationDocument {
 }
 
 export class MongoSellerApplicationRepository implements SellerApplicationRepository {
-  private collectionPromise: Promise<Collection<SellerApplicationDocument>> | null = null;
-
   private async getCollection(): Promise<Collection<SellerApplicationDocument>> {
-    if (!this.collectionPromise) {
-      this.collectionPromise = getMongoDb().then((db) =>
-        db.collection<SellerApplicationDocument>("seller_applications")
-      );
-    }
-    return this.collectionPromise;
+    const db = await getMongoDb();
+    return db.collection<SellerApplicationDocument>("seller_applications");
   }
 
   async create(application: SellerApplication): Promise<SellerApplication> {
@@ -79,6 +73,14 @@ export class MongoSellerApplicationRepository implements SellerApplicationReposi
       }
     );
     return result.modifiedCount === 1;
+  }
+
+  async reopen(id: string): Promise<void> {
+    const collection = await this.getCollection();
+    await collection.updateOne(
+      { _id: id },
+      { $set: { status: "pending" }, $unset: { reviewedBy: "", reviewedAt: "", reviewNote: "" } }
+    );
   }
 
   private fromDocument(doc: SellerApplicationDocument): SellerApplication {

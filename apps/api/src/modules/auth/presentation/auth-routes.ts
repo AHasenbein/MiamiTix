@@ -67,16 +67,21 @@ export function createAuthRoutes(
       const limitMessage = "Too many failed login attempts.";
       loginFailuresByEmail.assertAllowed(emailKey, limitMessage);
       loginFailuresByIp.assertAllowed(ipKey, limitMessage);
+      // Count the attempt before the slow password check, so parallel guesses can't all get in
+      // under the limit. Anything but a wrong password is given back.
+      loginFailuresByEmail.record(emailKey);
+      loginFailuresByIp.record(ipKey);
       let result;
       try {
         result = await authService.login(input);
       } catch (error) {
-        if (error instanceof HttpError && error.statusCode === 401) {
-          loginFailuresByEmail.record(emailKey);
-          loginFailuresByIp.record(ipKey);
+        if (!(error instanceof HttpError && error.statusCode === 401)) {
+          loginFailuresByEmail.refund(emailKey);
+          loginFailuresByIp.refund(ipKey);
         }
         throw error;
       }
+      loginFailuresByIp.refund(ipKey);
       loginFailuresByEmail.reset(emailKey);
       res.status(200).json(result);
     } catch (error) {
@@ -198,6 +203,10 @@ export function createAuthRoutes(
       const provider = req.params.provider;
       if (provider !== "google" && provider !== "apple") {
         throw new HttpError(400, "Unsupported OAuth provider.");
+      }
+
+      if (req.query.error === "access_denied") {
+        throw new HttpError(400, "Sign-in was cancelled.");
       }
 
       const code = req.query.code;

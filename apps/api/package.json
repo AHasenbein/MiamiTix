@@ -8,9 +8,10 @@
     "dev": "tsx watch src/main.ts",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "npm run test:smoke",
-    "test:smoke": "npm run build && npm run test:smoke-auth && npm run test:smoke-market",
+    "test:smoke": "npm run build && npm run test:smoke-auth && npm run test:smoke-market && npm run test:smoke-regressions",
     "test:smoke-auth": "node scripts/smoke-auth.mjs",
     "test:smoke-market": "node scripts/smoke-market.mjs",
+    "test:smoke-regressions": "node scripts/smoke-regressions.mjs",
     "migrate:trusted-sellers": "node scripts/migrate-trusted-sellers.mjs"
   },
   "dependencies": {

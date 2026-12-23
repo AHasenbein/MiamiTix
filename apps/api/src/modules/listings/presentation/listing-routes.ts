@@ -79,7 +79,8 @@ const updateRequestStatusSchema = z.object({
 
 const updateListingSchema = z
   .object({
-    title: z.string().trim().min(2).max(120).optional(),
+    // Room for a generated title: the event title (up to 160) plus " - OTHER tickets".
+    title: z.string().trim().min(2).max(200).optional(),
     seatType: z.enum(["GA", "VIP", "OTHER"]).optional(),
     priceCents: z.number().int().min(100).optional(),
     quantity: z.number().int().min(1).max(20).optional(),
@@ -185,6 +186,7 @@ export function createListingRoutes(
       const input = createListingSchema.parse(req.body);
       const listing = await listingService.createListing({
         sellerId: user.id,
+        sellerIsAdmin: isAdmin(user),
         eventId: input.eventId,
         eventTitle: input.eventTitle,
         eventArtist: input.eventArtist,
