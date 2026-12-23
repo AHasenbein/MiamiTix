@@ -35,7 +35,9 @@ export function safeReturnTo(value: string | null): string | null {
   }
   const base = "https://same-site.invalid";
   try {
-    return new URL(value, base).origin === base ? value : null;
+    const url = new URL(value, base);
+    // "/.//evil.com" stays on this origin but its path becomes "//evil.com", which is off-site.
+    return url.origin === base && !url.pathname.startsWith("//") ? value : null;
   } catch {
     return null;
   }
