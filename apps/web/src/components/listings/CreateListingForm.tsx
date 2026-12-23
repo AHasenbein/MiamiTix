@@ -52,6 +52,12 @@ function toIsoFromDateTimeLocal(value: string): string | null {
   return date.toISOString();
 }
 
+/** The date and time halves of the form's "YYYY-MM-DDTHH:mm" value. Either can be blank. */
+function splitDateTime(value: string): { date: string; time: string } {
+  const [date = "", time = ""] = value.split("T");
+  return { date, time };
+}
+
 const seatTypes = [
   { value: "GA" as const, label: "GA", hint: "General admission" },
   { value: "VIP" as const, label: "VIP", hint: "Premium access" },
@@ -123,8 +129,12 @@ export function CreateListingForm({ initialEventId }: CreateListingFormProps = {
   useEffect(() => {
     let cancelled = false;
     const token = readAuthToken();
+    const returnTo = initialEventId
+      ? `/listings/new?eventId=${encodeURIComponent(initialEventId)}`
+      : "/listings/new";
+    const loginUrl = `/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
     if (!token) {
-      router.replace(`/auth/login?returnTo=${encodeURIComponent("/listings/new")}`);
+      router.replace(loginUrl);
       return;
     }
 
@@ -134,16 +144,22 @@ export function CreateListingForm({ initialEventId }: CreateListingFormProps = {
           setCurrentUser(response.user);
         }
       })
-      .catch(() => {
-        if (!cancelled) {
-          router.replace(`/auth/login?returnTo=${encodeURIComponent("/listings/new")}`);
+      .catch((error: unknown) => {
+        if (cancelled) {
+          return;
         }
+        if (error instanceof ApiClientError && error.statusCode === 401) {
+          router.replace(loginUrl);
+          return;
+        }
+        // Still signed in; the API just couldn't be reached.
+        setErrorMessage("Could not load your account. Refresh the page to try again.");
       });
 
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [initialEventId, router]);
 
   useEffect(() => {
     formValuesRef.current = { eventId, eventVenue, eventDateTime };
@@ -389,6 +405,7 @@ export function CreateListingForm({ initialEventId }: CreateListingFormProps = {
     setMarketPriceCents(eventSuggestion.currentPriceCents);
   }
 
+  const { date: eventDate, time: eventTime } = splitDateTime(eventDateTime);
   const canPublish = Boolean(currentUser?.isTrustedSeller) && !isSubmitting;
   const publishLabel = isSubmitting
     ? isUploadingImage
@@ -519,13 +536,10 @@ export function CreateListingForm({ initialEventId }: CreateListingFormProps = {
                   label="Date"
                   type="date"
                   required
-                  value={eventDateTime ? eventDateTime.slice(0, 10) : ""}
+                  value={eventDate}
                   onChange={(event) => {
-                    const currentTime = eventDateTime.includes("T")
-                      ? eventDateTime.slice(11, 16)
-                      : "19:00";
-                    setEventDateTime(`${event.target.value}T${currentTime}`);
-                setEventId(undefined);
+                    setEventDateTime(`${event.target.value}T${eventTime || "19:00"}`);
+                    setEventId(undefined);
                   }}
                   errorMessage={eventDateTimeError || undefined}
                 />
@@ -533,16 +547,13 @@ export function CreateListingForm({ initialEventId }: CreateListingFormProps = {
                   label="Time"
                   type="time"
                   required
-                  value={eventDateTime.includes("T") ? eventDateTime.slice(11, 16) : ""}
+                  value={eventTime}
                   onChange={(event) => {
-                    const currentDate = eventDateTime.includes("T")
-                      ? eventDateTime.slice(0, 10)
-                      : "";
-                    if (!currentDate) {
+                    if (!eventDate) {
                       setEventDateTimeError("Set a date before selecting time.");
                       return;
                     }
-                    setEventDateTime(`${currentDate}T${event.target.value}`);
+                    setEventDateTime(`${eventDate}T${event.target.value}`);
                     setEventId(undefined);
                     setEventDateTimeError("");
                   }}
@@ -716,12 +727,9 @@ export function CreateListingForm({ initialEventId }: CreateListingFormProps = {
               label="Event date"
               type="date"
               required
-              value={eventDateTime ? eventDateTime.slice(0, 10) : ""}
+              value={eventDate}
               onChange={(event) => {
-                const currentTime = eventDateTime.includes("T")
-                  ? eventDateTime.slice(11, 16)
-                  : "19:00";
-                setEventDateTime(`${event.target.value}T${currentTime}`);
+                setEventDateTime(`${event.target.value}T${eventTime || "19:00"}`);
                 setEventId(undefined);
               }}
               errorMessage={eventDateTimeError || undefined}
@@ -730,16 +738,13 @@ export function CreateListingForm({ initialEventId }: CreateListingFormProps = {
               label="Event time"
               type="time"
               required
-              value={eventDateTime.includes("T") ? eventDateTime.slice(11, 16) : ""}
+              value={eventTime}
               onChange={(event) => {
-                const currentDate = eventDateTime.includes("T")
-                  ? eventDateTime.slice(0, 10)
-                  : "";
-                if (!currentDate) {
+                if (!eventDate) {
                   setEventDateTimeError("Set a date before selecting time.");
                   return;
                 }
-                setEventDateTime(`${currentDate}T${event.target.value}`);
+                setEventDateTime(`${eventDate}T${event.target.value}`);
                 setEventId(undefined);
                 setEventDateTimeError("");
               }}

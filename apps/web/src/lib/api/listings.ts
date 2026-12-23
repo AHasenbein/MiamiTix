@@ -67,8 +67,9 @@ export async function listListings(eventId?: string): Promise<Listing[]> {
   return response.listings;
 }
 
-export async function getListing(listingId: string): Promise<Listing> {
-  const response = await apiRequest<ListingResponse>(`/api/v1/listings/${listingId}`);
+/** Pass the token when signed in: paused listings are only visible to their seller and admins. */
+export async function getListing(listingId: string, token?: string): Promise<Listing> {
+  const response = await apiRequest<ListingResponse>(`/api/v1/listings/${listingId}`, { token });
   return response.listing;
 }
 

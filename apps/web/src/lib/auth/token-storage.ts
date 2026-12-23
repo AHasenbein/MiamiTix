@@ -28,10 +28,17 @@ export function clearAuthToken(): void {
 
 /** Only allow same-site relative paths as post-login redirects (blocks open redirects). */
 export function safeReturnTo(value: string | null): string | null {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+  // Browsers drop tabs and newlines from URLs and read "\" as "/", so "/<tab>/evil.com" would
+  // leave the site. Let the URL parser decide where the path really goes.
+  if (!value || !value.startsWith("/")) {
     return null;
   }
-  return value;
+  const base = "https://same-site.invalid";
+  try {
+    return new URL(value, base).origin === base ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 const OAUTH_RETURN_TO_KEY = "ticket_splice_oauth_return_to";
