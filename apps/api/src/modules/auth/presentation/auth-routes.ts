@@ -221,10 +221,12 @@ export function createAuthRoutes(
       const result = await authService.loginOrRegisterOAuth(provider, identity);
 
       const redirectUrl = new URL("/auth/oauth/callback", env.APP_WEB_URL);
-      redirectUrl.searchParams.set("token", result.token);
+      // After the "#", so the login token never reaches a server log or a Referer header.
+      const fragment = new URLSearchParams({ token: result.token });
       if (browserNonce) {
-        redirectUrl.searchParams.set("nonce", browserNonce);
+        fragment.set("nonce", browserNonce);
       }
+      redirectUrl.hash = fragment.toString();
       res.redirect(302, redirectUrl.toString());
     } catch (error) {
       const redirectUrl = new URL("/auth/oauth/callback", env.APP_WEB_URL);

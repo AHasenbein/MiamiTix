@@ -119,7 +119,7 @@ export class AuthService {
     } catch (error) {
       verificationEmailSent = false;
       console.error(
-        `[auth] verification email send failed for ${createdUser.email}. User was still created; manual verification URL: ${verificationUrl}`,
+        `[auth] verification email failed for user ${createdUser.id}. The account was still created; they can ask for a new link.`,
         error
       );
     }
@@ -248,7 +248,7 @@ export class AuthService {
       };
     } catch (error) {
       console.error(
-        `[auth] resend verification email failed for ${updatedUser.email}. Manual verification URL: ${verificationUrl}`,
+        `[auth] resending the verification email failed for user ${updatedUser.id}.`,
         error
       );
       return {
