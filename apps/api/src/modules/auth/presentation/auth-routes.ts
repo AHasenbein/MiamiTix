@@ -67,16 +67,21 @@ export function createAuthRoutes(
       const limitMessage = "Too many failed login attempts.";
       loginFailuresByEmail.assertAllowed(emailKey, limitMessage);
       loginFailuresByIp.assertAllowed(ipKey, limitMessage);
+      // Count the attempt before the slow password check, so parallel guesses can't all get in
+      // under the limit. Anything but a wrong password is given back.
+      loginFailuresByEmail.record(emailKey);
+      loginFailuresByIp.record(ipKey);
       let result;
       try {
         result = await authService.login(input);
       } catch (error) {
-        if (error instanceof HttpError && error.statusCode === 401) {
-          loginFailuresByEmail.record(emailKey);
-          loginFailuresByIp.record(ipKey);
+        if (!(error instanceof HttpError && error.statusCode === 401)) {
+          loginFailuresByEmail.refund(emailKey);
+          loginFailuresByIp.refund(ipKey);
         }
         throw error;
       }
+      loginFailuresByIp.refund(ipKey);
       loginFailuresByEmail.reset(emailKey);
       res.status(200).json(result);
     } catch (error) {
@@ -200,6 +205,10 @@ export function createAuthRoutes(
         throw new HttpError(400, "Unsupported OAuth provider.");
       }
 
+      if (req.query.error === "access_denied") {
+        throw new HttpError(400, "Sign-in was cancelled.");
+      }
+
       const code = req.query.code;
       const state = req.query.state;
       if (typeof code !== "string" || typeof state !== "string") {
@@ -212,10 +221,12 @@ export function createAuthRoutes(
       const result = await authService.loginOrRegisterOAuth(provider, identity);
 
       const redirectUrl = new URL("/auth/oauth/callback", env.APP_WEB_URL);
-      redirectUrl.searchParams.set("token", result.token);
+      // After the "#", so the login token never reaches a server log or a Referer header.
+      const fragment = new URLSearchParams({ token: result.token });
       if (browserNonce) {
-        redirectUrl.searchParams.set("nonce", browserNonce);
+        fragment.set("nonce", browserNonce);
       }
+      redirectUrl.hash = fragment.toString();
       res.redirect(302, redirectUrl.toString());
     } catch (error) {
       const redirectUrl = new URL("/auth/oauth/callback", env.APP_WEB_URL);

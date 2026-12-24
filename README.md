@@ -46,7 +46,7 @@ Each module keeps its business rules independent of Express and MongoDB. Service
 
 - Run API linting:
   - `npm run -w @ticket-splice/api lint`
-- Run API smoke tests (auth + listings/events/account):
+- Run API smoke tests (auth, marketplace, and regression checks for past bugs). They write test data, so point `MONGODB_URI` at a local database first:
   - `JWT_SECRET=your_long_local_secret npm run -w @ticket-splice/api test`
 - Run web lint/build:
   - `npm run -w web lint`

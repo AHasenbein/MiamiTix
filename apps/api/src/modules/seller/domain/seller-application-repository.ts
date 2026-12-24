@@ -14,4 +14,6 @@ export interface SellerApplicationRepository {
     id: string,
     review: { status: Exclude<SellerApplicationStatus, "pending">; reviewedBy: string; reviewedAt: Date; reviewNote?: string }
   ): Promise<boolean>;
+  /** Puts a reviewed application back in the queue. */
+  reopen(id: string): Promise<void>;
 }

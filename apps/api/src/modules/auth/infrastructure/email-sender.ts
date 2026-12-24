@@ -32,15 +32,18 @@ function formatCurrency(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
-function formatDateTime(iso: string) {
-  try {
-    return new Date(iso).toLocaleString(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short"
-    });
-  } catch {
+/** Event time as the venue's clock shows it. The server runs in UTC, so the zone is explicit. */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
     return iso;
   }
+  const formatted = date.toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "America/New_York"
+  });
+  return `${formatted} (Miami time)`;
 }
 
 function buildPurchaseRequestText(params: PurchaseRequestEmailParams): string {

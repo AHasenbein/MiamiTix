@@ -20,16 +20,9 @@ interface UserDocument {
 }
 
 export class MongoUserRepository implements UserRepository {
-  private collectionPromise: Promise<Collection<UserDocument>> | null = null;
-
   private async getCollection(): Promise<Collection<UserDocument>> {
-    if (!this.collectionPromise) {
-      this.collectionPromise = getMongoDb().then((db) =>
-        db.collection<UserDocument>("users")
-      );
-    }
-
-    return this.collectionPromise;
+    const db = await getMongoDb();
+    return db.collection<UserDocument>("users");
   }
 
   async create(user: User): Promise<User> {

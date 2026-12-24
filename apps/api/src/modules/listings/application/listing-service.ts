@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { env } from "../../../config/env.js";
 import { HttpError } from "../../../shared/http-error.js";
+import { KeyedLock } from "../../../shared/keyed-lock.js";
 import { EventService } from "../../events/application/event-service.js";
 import type { EmailSender } from "../../auth/domain/email-sender.js";
 import type { UserRepository } from "../../auth/domain/user-repository.js";
@@ -21,6 +22,8 @@ export interface CreateListingInput {
   eventStartAt?: string;
   eventImageUrl?: string;
   sellerId: string;
+  /** Admins may change the image on any event; sellers only on their own. */
+  sellerIsAdmin?: boolean;
   title?: string;
   seatType: "GA" | "VIP" | "OTHER";
   priceCents: number;
@@ -65,6 +68,8 @@ export interface UpdateListingInput {
 }
 
 export class ListingService {
+  private readonly requestLock = new KeyedLock();
+
   constructor(
     private readonly listingRepository: ListingRepository,
     private readonly eventService: EventService,
@@ -91,8 +96,12 @@ export class ListingService {
       throw new HttpError(400, "This event has already started. Pick an upcoming event.");
     }
 
+    // Events are shared, so another seller's image is only used if the event has none. It's
+    // ignored rather than refused: the form always sends back the image it was showing.
     const eventImageUrl = input.eventImageUrl?.trim();
-    if (eventImageUrl && event.imageUrl !== eventImageUrl) {
+    const canSetImage =
+      !event.imageUrl || event.organizerId === input.sellerId || Boolean(input.sellerIsAdmin);
+    if (eventImageUrl && canSetImage && event.imageUrl !== eventImageUrl) {
       event = await this.eventService.updateEvent({
         eventId: event.id,
         imageUrl: eventImageUrl
@@ -250,6 +259,17 @@ export class ListingService {
   }
 
   async purchaseListing(input: {
+    listingId: string;
+    buyerId: string;
+    quantity: number;
+    buyerPhone: string;
+  }): Promise<PurchaseResult> {
+    return this.requestLock.run(`${input.buyerId}:${input.listingId}`, () =>
+      this.purchaseListingLocked(input)
+    );
+  }
+
+  private async purchaseListingLocked(input: {
     listingId: string;
     buyerId: string;
     quantity: number;

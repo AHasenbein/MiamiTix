@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { env } from "../../../config/env.js";
 import { getAdminEmails, isAdmin } from "../../../shared/access-control.js";
 import { HttpError } from "../../../shared/http-error.js";
+import { KeyedLock } from "../../../shared/keyed-lock.js";
 import type { SellerStatus, User } from "../../auth/domain/auth-provider.js";
 import type { EmailSender } from "../../auth/domain/email-sender.js";
 import type { UserRepository } from "../../auth/domain/user-repository.js";
@@ -31,6 +32,8 @@ export interface SellerView {
 
 /** Verified-seller applications and the admin decisions on them. */
 export class SellerService {
+  private readonly applyLock = new KeyedLock();
+
   constructor(
     private readonly userRepository: UserRepository,
     private readonly applicationRepository: SellerApplicationRepository,
@@ -38,6 +41,10 @@ export class SellerService {
   ) {}
 
   async apply(userId: string, input: { name: string; description: string }): Promise<void> {
+    return this.applyLock.run(userId, () => this.applyLocked(userId, input));
+  }
+
+  private async applyLocked(userId: string, input: { name: string; description: string }): Promise<void> {
     const user = await this.requireUser(userId);
     const status = user.seller?.status ?? "none";
     if (isAdmin(user) || status === "approved") {
@@ -109,13 +116,20 @@ export class SellerService {
     }
 
     const applicant = await this.userRepository.findById(application.userId);
-    // Don't let an old application override a later pause.
-    if (applicant && applicant.seller?.status !== "paused") {
-      await this.userRepository.setSellerStatus(applicant.id, {
-        status: input.decision,
-        reviewedBy: input.adminId,
-        reviewedAt
-      });
+    // Don't let a leftover application override a later pause, or demote an approved seller.
+    const current = applicant?.seller?.status;
+    if (applicant && current !== "paused" && current !== "approved") {
+      try {
+        await this.userRepository.setSellerStatus(applicant.id, {
+          status: input.decision,
+          reviewedBy: input.adminId,
+          reviewedAt
+        });
+      } catch (error) {
+        // Without this the applicant would be stuck: still "pending", but not in the queue.
+        await this.applicationRepository.reopen(application.id);
+        throw error;
+      }
       await this.notifyApplicant(applicant, application.name, input.decision);
     }
 

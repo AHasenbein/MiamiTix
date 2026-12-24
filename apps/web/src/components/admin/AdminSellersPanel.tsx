@@ -82,15 +82,17 @@ export function AdminSellersPanel() {
       setMessage(null);
       try {
         await action(token);
-        setData(await loadAdminData(token));
         setMessage({ tone: "success", text: success });
       } catch (error) {
         setMessage({ tone: "error", text: errorText(error, "That didn't work. Try again.") });
-        // Another admin may have acted first; show the current state.
-        setData(await loadAdminData(token).catch(() => null));
-      } finally {
-        setBusyId(null);
       }
+      // Reload either way (another admin may have acted first). If only the reload fails, keep
+      // what's on screen instead of reporting a saved decision as failed.
+      const fresh = await loadAdminData(token).catch(() => null);
+      if (fresh) {
+        setData(fresh);
+      }
+      setBusyId(null);
     },
     []
   );

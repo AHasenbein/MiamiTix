@@ -17,16 +17,9 @@ interface EventDocument {
 }
 
 export class MongoEventRepository implements EventRepository {
-  private collectionPromise: Promise<Collection<EventDocument>> | null = null;
-
   private async getCollection(): Promise<Collection<EventDocument>> {
-    if (!this.collectionPromise) {
-      this.collectionPromise = getMongoDb().then((db) =>
-        db.collection<EventDocument>("events")
-      );
-    }
-
-    return this.collectionPromise;
+    const db = await getMongoDb();
+    return db.collection<EventDocument>("events");
   }
 
   async create(event: Event): Promise<Event> {

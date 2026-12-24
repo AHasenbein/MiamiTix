@@ -9,6 +9,7 @@ import type { EmailSender, VerificationEmailResult } from "../domain/email-sende
 import type { OAuthProviderId, OAuthIdentity } from "../domain/oauth-provider-adapter.js";
 import type { SellerStatus } from "../domain/auth-provider.js";
 import { isAdmin, isTrustedSeller } from "../../../shared/access-control.js";
+import { KeyedLock } from "../../../shared/keyed-lock.js";
 
 export interface RegisterInput {
   email: string;
@@ -47,6 +48,8 @@ export interface UserResponse {
 }
 
 export class AuthService {
+  private readonly accountLock = new KeyedLock();
+
   constructor(
     private readonly userRepository: UserRepository,
     private readonly sessionService: SessionService,
@@ -55,6 +58,10 @@ export class AuthService {
 
   async register(input: RegisterInput): Promise<RegisterResult> {
     const normalizedEmail = input.email.trim().toLowerCase();
+    return this.accountLock.run(normalizedEmail, () => this.registerLocked(input, normalizedEmail));
+  }
+
+  private async registerLocked(input: RegisterInput, normalizedEmail: string): Promise<RegisterResult> {
     const existing = await this.userRepository.findByEmail(normalizedEmail);
     if (existing) {
       throw new HttpError(409, "An account with this email already exists.");
@@ -98,7 +105,7 @@ export class AuthService {
       };
     }
 
-    const verificationUrl = `${env.APP_WEB_URL}/auth/verify-email?token=${encodeURIComponent(
+    const verificationUrl = `${env.APP_WEB_URL.replace(/\/+$/, "")}/auth/verify-email?token=${encodeURIComponent(
       verificationToken!
     )}`;
 
@@ -112,7 +119,7 @@ export class AuthService {
     } catch (error) {
       verificationEmailSent = false;
       console.error(
-        `[auth] verification email send failed for ${createdUser.email}. User was still created; manual verification URL: ${verificationUrl}`,
+        `[auth] verification email failed for user ${createdUser.id}. The account was still created; they can ask for a new link.`,
         error
       );
     }
@@ -225,7 +232,7 @@ export class AuthService {
     };
     await this.userRepository.update(updatedUser);
 
-    const verificationUrl = `${env.APP_WEB_URL}/auth/verify-email?token=${encodeURIComponent(
+    const verificationUrl = `${env.APP_WEB_URL.replace(/\/+$/, "")}/auth/verify-email?token=${encodeURIComponent(
       verificationToken
     )}`;
 
@@ -241,7 +248,7 @@ export class AuthService {
       };
     } catch (error) {
       console.error(
-        `[auth] resend verification email failed for ${updatedUser.email}. Manual verification URL: ${verificationUrl}`,
+        `[auth] resending the verification email failed for user ${updatedUser.id}.`,
         error
       );
       return {
@@ -255,6 +262,16 @@ export class AuthService {
     identity: OAuthIdentity
   ): Promise<AuthResult> {
     const normalizedEmail = identity.email.trim().toLowerCase();
+    return this.accountLock.run(normalizedEmail, () =>
+      this.loginOrRegisterOAuthLocked(providerId, identity, normalizedEmail)
+    );
+  }
+
+  private async loginOrRegisterOAuthLocked(
+    providerId: OAuthProviderId,
+    identity: OAuthIdentity,
+    normalizedEmail: string
+  ): Promise<AuthResult> {
     const existingUser = await this.userRepository.findByEmail(normalizedEmail);
 
     if (!existingUser) {

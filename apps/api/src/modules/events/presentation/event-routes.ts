@@ -10,7 +10,7 @@ import { uploadEventImageData } from "../../../shared/cloudinary-uploader.js";
 import { assertAdmin, assertTrustedSeller, isAdmin, isTrustedSeller } from "../../../shared/access-control.js";
 
 const createEventSchema = z.object({
-  title: z.string().trim().min(2).max(120),
+  title: z.string().trim().min(2).max(160),
   artists: z.array(z.string().trim().min(1).max(80)).max(8).optional(),
   venue: z.string().trim().min(2).max(120),
   city: z.string().trim().min(2).max(80),
@@ -21,7 +21,7 @@ const createEventSchema = z.object({
 
 const updateEventSchema = z
   .object({
-    title: z.string().trim().min(2).max(120).optional(),
+    title: z.string().trim().min(2).max(160).optional(),
     artists: z.array(z.string().trim().min(1).max(80)).max(8).optional(),
     venue: z.string().trim().max(120).optional(),
     city: z.string().trim().min(2).max(80).optional(),

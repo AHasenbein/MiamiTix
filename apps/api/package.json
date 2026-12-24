@@ -8,23 +8,23 @@
     "dev": "tsx watch src/main.ts",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "npm run test:smoke",
-    "test:smoke": "npm run build && npm run test:smoke-auth && npm run test:smoke-market",
+    "test:smoke": "npm run build && npm run test:smoke-auth && npm run test:smoke-market && npm run test:smoke-regressions",
     "test:smoke-auth": "node scripts/smoke-auth.mjs",
     "test:smoke-market": "node scripts/smoke-market.mjs",
+    "test:smoke-regressions": "node scripts/smoke-regressions.mjs",
     "migrate:trusted-sellers": "node scripts/migrate-trusted-sellers.mjs"
   },
   "dependencies": {
-    "@types/nodemailer": "^8.0.0",
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.10.0",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
-    "express": "^5.1.0",
+    "express": "^5.3.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongodb": "^7.2.0",
-    "nodemailer": "^8.0.7",
-    "zod": "^4.1.12"
+    "mongodb": "^7.10.1",
+    "nodemailer": "^11.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

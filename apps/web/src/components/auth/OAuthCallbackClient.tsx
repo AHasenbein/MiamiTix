@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -13,12 +13,21 @@ import {
   takeOAuthReturnTo
 } from "@/lib/auth/token-storage";
 
+const subscribeToHash = (onChange: () => void) => {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+};
+
 export function OAuthCallbackClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const token = searchParams.get("token");
+  // The API sends the token after the "#", which browsers never send to a server. The query string
+  // is only read for APIs deployed before that change.
+  const hash = useSyncExternalStore<string | null>(subscribeToHash, () => window.location.hash, () => null);
+  const fragment = new URLSearchParams(hash?.slice(1) ?? "");
+  const token = fragment.get("token") ?? searchParams.get("token");
+  const returnedNonce = fragment.get("nonce") ?? searchParams.get("nonce");
   const error = searchParams.get("error");
-  const returnedNonce = searchParams.get("nonce");
   const returnTo = safeReturnTo(searchParams.get("returnTo"));
   const [isRedirectSlow, setIsRedirectSlow] = useState(false);
   // takeOAuthReturnTo() clears storage, and dev Strict Mode runs effects twice, so hold the
@@ -58,7 +67,7 @@ export function OAuthCallbackClient() {
 
   return (
     <SurfaceCard className="w-full max-w-md p-6 sm:p-8">
-      {token ? (
+      {token || hash === null ? (
         <div className="grid gap-3">
           <p className="muted-text text-sm" role="status" aria-live="polite">
             Signing you in...

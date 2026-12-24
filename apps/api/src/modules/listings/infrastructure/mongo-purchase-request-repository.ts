@@ -18,16 +18,9 @@ interface PurchaseRequestDocument {
 }
 
 export class MongoPurchaseRequestRepository implements PurchaseRequestRepository {
-  private collectionPromise: Promise<Collection<PurchaseRequestDocument>> | null = null;
-
   private async getCollection(): Promise<Collection<PurchaseRequestDocument>> {
-    if (!this.collectionPromise) {
-      this.collectionPromise = getMongoDb().then((db) =>
-        db.collection<PurchaseRequestDocument>("purchase_requests")
-      );
-    }
-
-    return this.collectionPromise;
+    const db = await getMongoDb();
+    return db.collection<PurchaseRequestDocument>("purchase_requests");
   }
 
   async create(purchaseRequest: PurchaseRequest): Promise<PurchaseRequest> {

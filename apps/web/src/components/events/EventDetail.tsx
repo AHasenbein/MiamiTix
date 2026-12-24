@@ -359,6 +359,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12">
       {/* Colors sampled from the event's image tint the page behind the cards. */}
       <EventColorBackdrop imageUrl={event.imageUrl} />
+      {/* Without a photo the site's own background stays, and text needs it darker. */}
+      {event.imageUrl ? null : <div aria-hidden="true" className="fixed inset-0 -z-10 bg-[var(--background)]/80" />}
 
       <Link
         href="/events"
@@ -506,11 +508,11 @@ export function EventDetail({ eventId }: EventDetailProps) {
               href={`/listings/${cheapestListing.id}`}
               className="flex h-16 items-center justify-center gap-2 rounded-full border border-white/10 bg-[#44b53c] text-xl font-medium text-white transition-colors hover:bg-[#4cc043] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] sm:h-[4.5rem] sm:text-2xl"
             >
-              Buy <span className="tabular-nums">{formatPrice(cheapestListing.priceCents)}</span>
+              Tickets from <span className="tabular-nums">{formatPrice(cheapestListing.priceCents)}</span>
             </Link>
           ) : (
             <span className="flex h-16 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-xl font-medium text-[var(--muted)] sm:h-[4.5rem] sm:text-2xl">
-              {eventEnded ? "Event ended" : isLoadingListings ? "Buy" : "No tickets yet"}
+              {eventEnded ? "Event ended" : isLoadingListings ? "Tickets" : "No tickets yet"}
             </span>
           )}
           {canSell ? (

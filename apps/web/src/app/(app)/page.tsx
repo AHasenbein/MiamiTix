@@ -37,7 +37,7 @@ export default function Home() {
                   className="block h-auto w-full"
                 />
               </span>
-              <span className="mt-4 block">Zero fees</span>
+              <span className="mt-4 block [text-shadow:0_2px_16px_rgb(0_0_0/0.75)]">Zero fees</span>
             </h1>
             {/* The palms are a background layer (-z-10); this content sits on top of them. */}
             <div className="contents">

@@ -131,6 +131,13 @@ export function createApp() {
       return;
     }
 
+    // Bad input caught by Express itself: malformed JSON, a broken %-escape in the URL.
+    const status = (error as { status?: unknown } | null)?.status;
+    if (typeof status === "number" && status >= 400 && status < 500) {
+      res.status(status).json({ message: "Invalid request." });
+      return;
+    }
+
     console.error(`[api] unexpected error on ${req.method} ${req.originalUrl}:`, error);
     res.status(500).json({
       message: "Unexpected server error."

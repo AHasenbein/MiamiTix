@@ -29,6 +29,7 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
   const router = useRouter();
   const [listing, setListing] = useState<Listing | null>(null);
   const [eventImageUrl, setEventImageUrl] = useState("");
+  const [eventOrganizerId, setEventOrganizerId] = useState<string | null>(null);
   const [eventImageDataToUpload, setEventImageDataToUpload] = useState("");
   // Only send the shared event image when the user actually changed it, so a failed event
   // lookup (empty state) can't wipe the image on save.
@@ -59,7 +60,7 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
 
     async function loadListing() {
       try {
-        const response = await getListing(listingId);
+        const response = await getListing(listingId, readAuthToken() ?? undefined);
         if (!cancelled) {
           setListing(response);
           setEditTitle(response.title);
@@ -72,6 +73,7 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
         const eventResponse = await getEvent(response.eventId).catch(() => null);
         if (!cancelled && eventResponse) {
           setEventImageUrl(eventResponse.imageUrl ?? "");
+          setEventOrganizerId(eventResponse.organizerId);
           setEventImageDataToUpload("");
         }
       } catch (error) {
@@ -303,6 +305,8 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
 
   const canEditListing = Boolean(currentUserId) && (currentUserId === listing.sellerId || isAdmin);
   const canDeleteListing = currentUserId === listing.sellerId;
+  // The image belongs to the shared event, so the API only lets its organizer or an admin change it.
+  const canEditEventImage = isAdmin || (Boolean(currentUserId) && currentUserId === eventOrganizerId);
   const isSoldOut = listing.soldOut || listing.quantity <= 0;
   const isOwnListing = Boolean(currentUserId) && currentUserId === listing.sellerId;
   const eventEnded = hasEventStarted(listing.eventStartAt);
@@ -469,15 +473,17 @@ export function ListingDetail({ listingId }: ListingDetailProps) {
                 placeholder="Section, transfer method, pickup details..."
                 value={editNotes}
               />
-              <EventImagePicker
-                variant="field"
-                label="Event image"
-                helperText="Choose a photo, then crop what shows on cards"
-                valueUrl={eventImageUrl}
-                onChange={applyCroppedImage}
-                onClear={clearEventImage}
-                errorMessage={imageError || undefined}
-              />
+              {canEditEventImage ? (
+                <EventImagePicker
+                  variant="field"
+                  label="Event image"
+                  helperText="Choose a photo, then crop what shows on cards"
+                  valueUrl={eventImageUrl}
+                  onChange={applyCroppedImage}
+                  onClear={clearEventImage}
+                  errorMessage={imageError || undefined}
+                />
+              ) : null}
               <Button disabled={isEditingListing} type="submit" variant="secondary">
                 {isEditingListing
                   ? isUploadingImage

@@ -10,16 +10,9 @@ interface WishlistDocument extends WishlistEntry {
 }
 
 export class MongoWishlistRepository implements WishlistRepository {
-  private collectionPromise: Promise<Collection<WishlistDocument>> | null = null;
-
   private async getCollection(): Promise<Collection<WishlistDocument>> {
-    if (!this.collectionPromise) {
-      this.collectionPromise = getMongoDb().then((db) =>
-        db.collection<WishlistDocument>("wishlists")
-      );
-    }
-
-    return this.collectionPromise;
+    const db = await getMongoDb();
+    return db.collection<WishlistDocument>("wishlists");
   }
 
   async add(userId: string, eventId: string): Promise<void> {

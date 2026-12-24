@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: EventDetailPageProps): Promis
       // Server renders in UTC; the marketplace is Miami-based, so show Eastern dates.
       timeZone: "America/New_York"
     });
-    const description = `${event.city} · ${when} — tickets on Tix.`;
+    const description = `${when} in ${event.city}. Tickets on Miami Tix.`;
     // Only remote images work in link previews; otherwise fall back to the site logo card
     // (overriding openGraph here would otherwise drop the inherited opengraph-image).
     const images =
