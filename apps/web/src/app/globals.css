@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  /* Dark checkboxes, date pickers and scrollbars. */
+  color-scheme: dark;
   /* Near-black neutrals with Tix pink + blue as the only colour.
      Pink is the primary accent (active, focus, prices to watch); blue is secondary
      (dates, info). The pink→blue gradient is reserved for 2–3 hero moments. */

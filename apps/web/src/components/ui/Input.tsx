@@ -24,13 +24,13 @@ export function Input({
     .join(" ");
 
   return (
-    <label className="grid gap-1.5 text-sm">
+    <label className="grid min-w-0 gap-1.5 text-sm">
       <span className="text-[13px] font-medium text-[var(--silver)]">{label}</span>
       <input
         id={inputId}
         aria-invalid={hasError}
         aria-describedby={describedBy || undefined}
-        className={`h-11 rounded-[var(--radius-md)] border bg-[var(--background)] px-3 text-[var(--foreground)] outline-none transition placeholder:text-zinc-600 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] ${
+        className={`h-11 w-full min-w-0 rounded-[var(--radius-md)] border bg-[var(--background)] px-3 text-[var(--foreground)] outline-none transition placeholder:text-zinc-600 focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] ${
           hasError ? "border-red-400/50" : "border-[var(--border)]"
         } ${className}`}
         {...props}

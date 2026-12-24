@@ -65,13 +65,13 @@ export function EventsCarousel({
       onFocus={pause}
       onBlur={resume}
     >
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3 [text-shadow:0_2px_14px_rgb(0_0_0/0.8)]">
         <div className="min-w-0">
           <h2 className="display-heading text-xl font-extrabold uppercase text-[var(--foreground)] sm:text-3xl">{title}</h2>
           {subtitle ? <p className="mt-1 max-w-xl text-sm text-[var(--muted)]">{subtitle}</p> : null}
         </div>
         <div className="flex items-center gap-2">
-          <Link href="/events" className="mr-1 text-sm text-[var(--muted)] transition-colors hover:text-[var(--foreground)]">
+          <Link href="/events" className="mr-1 text-sm text-[var(--silver)] transition-colors hover:text-[var(--foreground)]">
             View all →
           </Link>
           {(["prev", "next"] as const).map((direction) => (
@@ -113,9 +113,9 @@ export function EventsCarousel({
                 key={event.id}
                 data-carousel-card
                 href={`/events/${event.id}`}
-                className="group grid w-[min(320px,80vw)] shrink-0 snap-start gap-3 rounded-[var(--radius-lg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                className="group flex w-[min(320px,80vw)] shrink-0 snap-start flex-col overflow-hidden rounded-[var(--radius-lg)] bg-[var(--background)]/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
-                <div className="aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface-elevated)]">
+                <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--surface-elevated)]">
                   {event.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -125,12 +125,15 @@ export function EventsCarousel({
                     />
                   ) : null}
                 </div>
-                <EventMeta
-                  title={event.title}
-                  startAt={event.startAt}
-                  where={event.venue && event.venue !== "TBD" ? event.venue : event.city}
-                  fromPrice={fromPrice}
-                />
+                {/* The dark backing keeps the text readable over the background photo. */}
+                <div className="p-3">
+                  <EventMeta
+                    title={event.title}
+                    startAt={event.startAt}
+                    where={event.venue && event.venue !== "TBD" ? event.venue : event.city}
+                    fromPrice={fromPrice}
+                  />
+                </div>
               </Link>
             );
           })}
@@ -140,7 +143,7 @@ export function EventsCarousel({
   );
 }
 
-/** Card caption: calendar date tile, then title, time/venue and starting price. */
+/** Card caption: calendar date tile, then title, time, venue and starting price. */
 export function EventMeta({
   title,
   startAt,
@@ -166,13 +169,11 @@ export function EventMeta({
         <span className="mt-1 text-lg font-semibold text-[var(--foreground)]">{start.getDate()}</span>
       </div>
       <div className="min-w-0">
-        <h3 className="line-clamp-1 text-base font-semibold text-[var(--foreground)]">{title}</h3>
-        <p className="line-clamp-1 text-sm text-[var(--muted)]">
-          <span className="tabular text-xs text-[var(--blue-soft)]">
-            {start.toLocaleDateString(undefined, { weekday: "short" })} {time}
-          </span>{" "}
-          · {where}
+        <h3 className="line-clamp-3 text-base font-semibold leading-snug sm:line-clamp-2 text-[var(--foreground)]">{title}</h3>
+        <p className="tabular mt-0.5 text-xs leading-5 text-[var(--blue-soft)]">
+          {start.toLocaleDateString(undefined, { weekday: "short" })} {time}
         </p>
+        <p className="line-clamp-1 text-sm text-[var(--muted)]">{where}</p>
         <p className="mt-0.5 text-sm text-[var(--muted)]">
           {fromPrice ? (
             <>
